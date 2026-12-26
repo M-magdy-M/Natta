@@ -29,7 +29,7 @@ input{font:22px var(--f);text-align:center;border:0;border-radius:14px;padding:1
 .corner{position:absolute;top:10px;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%}#gear{right:10px}#gift{left:10px;animation:buzz 1.6s ease-in-out infinite}
 @keyframes buzz{0%,55%,100%{transform:none}60%,70%,80%{transform:rotate(-16deg) scale(1.12)}65%,75%,85%{transform:rotate(16deg) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){#gift{animation:none}}
-.chars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chars button{font-size:12px;padding:4px 0}.chars canvas{width:56px;height:67px;margin:auto}
+.chars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chars button{font-size:12px;padding:4px 0}.chars canvas{width:56px;height:67px;margin:auto}.pets canvas{height:56px}
 #pause{position:absolute;right:10px;top:10px;padding:6px 14px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap">
@@ -43,7 +43,10 @@ const store=()=>{try{localStorage.setItem('natta',JSON.stringify(save))}catch(e)
 /* characters: everyone shares the body, the head is what differs */
 const CHARS=[['Boy',0,'#f0b887'],['Girl',0,'#f0b887'],['Hijab',0,'#f0b887'],['Bunny',30,'#f4f1f6'],['Cat',40,'#f0a04a'],['Dog',60,'#d9a066'],
   ['Panda',80,'#fbfbfb'],['Frog',100,'#74c955'],['Monkey',120,'#8a5a3b'],['Lion',150,'#f2b441'],['Alien',200,'#9be15d'],['Robot',250,'#b9c4d6']];
-const SHOP={who:CHARS,hat:[['No hat',0],['Cap',30],['Tarboosh',60],['Headphones',100],['Chef',150],['Crown',300]],
+/* companions: they hop along and now and then carry you up */
+const PETS=[['No pet',0],['Chick',150],['Puppy',250],['Parrot',400],['Dragon',600]];
+const petWait=()=>25+Math.random()*25,PET_FLY=(20*90-900*900/(2*1600))/900;
+const SHOP={who:CHARS,pet:PETS,hat:[['No hat',0],['Cap',30],['Tarboosh',60],['Headphones',100],['Chef',150],['Crown',300]],
 face:[['Smile',0],['Shades',40],['Moustache',60],['Wink',80],['Wow',100],['Cat',150]],
 shirt:[['Coral',0],['Mint',20],['Gold',40],['Sky',60],['Purple',80],['White',120]]};
 const SHIRTS=['#ff6b57','#4fd1b0','#ffc53d','#58b7ff','#a981ff','#f4f4f4'];
@@ -134,7 +137,7 @@ let g=null,state='menu';
 function rng(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 function start(mode,level,vs){
   const seed=vs?vs.seed:mode==='level'?level*977:Date.now()&0xffffff;
-  g={mode,level,vs,r:rng(seed),n:rng(seed+101),goal:mode==='level'?15+level*5:Infinity,
+  g={mode,level,vs,r:rng(seed),n:rng(seed+101),pet:save.pet|0,petT:petWait(),petFly:false,buddy:{x:W/2-26,y:0},goal:mode==='level'?15+level*5:Infinity,
   p:{x:W/2,y:0,vx:0,vy:0,face:1},plats:[],items:[],falls:[],bits:[],cam:-H+110,floor:0,top:0,coins:0,score:0,combo:0,comboT:0,shield:false,magnet:0,charm:false,hits:0,seen:0,boss:null,shoes:[],nextBoss:50,record:vs?vs.line:save.bestFloor||0,recordName:vs?vs.name:'BEST',air:false,superCd:0,wx:0,wxT:0,chute:false,open:false,drop:null,dropIn:2,rocket:0,spring:0,stun:0,t:0,started:false,fallIn:3};
   g.plats.push({f:0,x:0,w:W,y:0,type:'base',v:0});g.top=0;gen();
   state='play';ui.hidden=true;pb.hidden=false;
@@ -185,6 +188,9 @@ function update(dt){
     if(q.v){q.x+=q.v*dt;if(q.x<0){q.x=0;q.v*=-1}if(q.x+q.w>W){q.x=W-q.w;q.v*=-1}}
     if(q.gone!==undefined){q.gone+=dt}
   }
+  /* the companion's 20-floor lift, every 25 to 50 seconds; it waits if you are tripped or gliding */
+  if(g.pet){g.petT-=dt;if(g.petT<=0&&g.stun<=0&&!g.open&&!g.dive&&g.rocket<=0){g.petT=petWait();g.petFly=true;g.rocket=PET_FLY;say('boost')}}
+  if(g.rocket<=0)g.petFly=false;
   const py=p.y;
   if(g.rocket>0){g.rocket-=dt;p.vy=-900;if(Math.random()<.7)bit(p.x,p.y,'#ffc53d')}
   else p.vy+=G*(wx===4?.9:1)*dt;
@@ -328,7 +334,7 @@ function end(win){
   const phrase=say(win?'win':'fall');
   show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${win?'Level '+L+' cleared!':newBest?'New best!':'You fell!'}</h2>${starRow}
   <p>Floor ${g.floor}${m==='level'?' of '+g.goal:''} · Score ${g.score} · +${g.coins+(win?10:0)} coins</p>`,
-  [[win&&L<LEVELS?'Next level':'Play again','go',()=>start(m,win&&L<LEVELS?L+1:L)],['Share my score','',e=>share(floor,e.target)],['Characters','alt',dress],['Menu','',menu]]);
+  [[win&&L<LEVELS?'Next level':'Play again','go',()=>start(m,win&&L<LEVELS?L+1:L)],['Share my score','',e=>share(floor,e.target)],['Shop','alt',()=>dress()],['Menu','',menu]]);
 }
 /* ---------- screens ---------- */
 const LINK=location.origin+location.pathname;
@@ -350,7 +356,7 @@ function gift(){
 }
 function menu(){state='menu';g=null;pb.hidden=true;
   show(`<h1>NATTA!</h1><p>Jump the city. Don't look down.</p><canvas id="pv" width="160" height="165" style="width:112px;height:116px;margin:auto;flex:none"></canvas><p>Coins ${save.coins} · Best ${save.best}</p>`,
-  [['Levels','go',()=>begin(levels)],['Infinite mode','alt',()=>begin(()=>start('inf',0))],['Room codes','go',()=>begin(rooms)],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Characters','',dress]]);
+  [['Levels','go',()=>begin(levels)],['Infinite mode','alt',()=>begin(()=>start('inf',0))],['Play online','go',()=>begin(()=>playOnline())],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Shop','',()=>dress()]]);
   corner('gear','Settings',GEAR,settings);if(save.giftDay!==dayKey(0))corner('gift','Daily gift',PRESENT,gift);
   ui.firstChild.classList.add('main');
   preview();
@@ -373,17 +379,26 @@ let showScores=()=>{state='menu';
   show('<h2>Scores</h2><div id="rows"></div><p>Your best floor, and friends you play live.</p>',[['Back','',menu]]);
   scoreRows(document.getElementById('rows'),[[save.name||'You',save.bestFloor||0,true],...Object.entries(save.friends||{}).map(([n,f])=>[n,f,false])].sort((a,b)=>b[1]-a[1]));
 };
+/* the live layer replaces this with a choice between live play and room codes */
+let playOnline=()=>rooms();
 function levels(){
   show(`<h2>Levels</h2><div class="grid"></div>`,[['Back','',menu]]);
   for(let i=1;i<=LEVELS;i++){const b=document.createElement('button');const n=(save.stars||{})[i]||0;b.innerHTML=i+`<span style="display:block;font-size:11px;color:var(--gold)">${'★'.repeat(n)||'&nbsp;'}</span>`;b.disabled=i>save.unlocked;if(i===save.unlocked)b.className='go';b.onclick=()=>start('level',i);ui.querySelector('.grid').append(b)}
 }
-function dress(){state='menu';
-  let h=`<h2>Characters</h2><p>Coins ${save.coins}</p><canvas id="pv" width="160" height="165" style="width:160px;height:165px;margin:auto;flex:none"></canvas>`;
-  h+=`<div class="chars">${CHARS.map((it,i)=>{const own=!it[1]||save.own.includes('who'+i);return `<button data-k="who" data-i="${i}" class="${(save.who|0)===i?'on':''}" ${!own&&save.coins<it[1]?'disabled':''}><canvas width="80" height="96"></canvas>${it[0]}${own?'':' · '+it[1]}</button>`}).join('')}</div>`;
-  for(const k in SHOP)if(k!=='who')h+=`<div class="row">${SHOP[k].map((it,i)=>{const own=!it[1]||save.own.includes(k+i);return `<button data-k="${k}" data-i="${i}" class="${save[k]===i?'on':''}" ${!own&&save.coins<it[1]?'disabled':''}>${it[0]}${own?'':' · '+it[1]}</button>`}).join('')}</div>`;
+function dress(note){state='menu';
+  let h=`<h2>Shop</h2><p>Coins ${save.coins}</p><canvas id="pv" width="160" height="165" style="width:160px;height:165px;margin:auto;flex:none"></canvas>`;
+  h+=`<p>Characters</p><div class="chars">${CHARS.map((it,i)=>{const own=!it[1]||save.own.includes('who'+i);return `<button data-k="who" data-i="${i}" class="${(save.who|0)===i?'on':''}" ${!own&&save.coins<it[1]?'disabled':''}><canvas width="80" height="96"></canvas>${it[0]}${own?'':' · '+it[1]}</button>`}).join('')}</div>`;
+  h+=`<p>Pets: a 20-floor lift now and then</p><div class="chars pets">${PETS.map((it,i)=>{const own=!it[1]||save.own.includes('pet'+i);return `<button data-k="pet" data-i="${i}" class="${(save.pet|0)===i?'on':''}" ${!own&&save.coins<it[1]?'disabled':''}><canvas width="80" height="80"></canvas>${it[0]}${own?'':' · '+it[1]}</button>`}).join('')}</div><p>Clothes</p>`;
+  for(const k in SHOP)if(k!=='who'&&k!=='pet')h+=`<div class="row">${SHOP[k].map((it,i)=>{const own=!it[1]||save.own.includes(k+i);return `<button data-k="${k}" data-i="${i}" class="${save[k]===i?'on':''}" ${!own&&save.coins<it[1]?'disabled':''}>${it[0]}${own?'':' · '+it[1]}</button>`}).join('')}</div>`;
+  h+=`<input id="redeem" maxlength="20" placeholder="Redeem code" aria-label="Redeem code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="use">Redeem</button><p id="said">${note||''}</p>`;
   show(h,[['Done','go',menu]]);preview();
-  ui.querySelectorAll('.chars canvas').forEach((cv2,i)=>{const c=cv2.getContext('2d'),keep=save.who;save.who=i;c.translate(40,92);c.scale(1.25,1.25);hero(c,0,0,1);save.who=keep});
+  document.getElementById('use').onclick=()=>{const code=document.getElementById('redeem').value.trim().toLowerCase();let m='That code does not work.';
+    if(code===atob('ZnJlZQ==')){if(save.redeemed)m='You already used that code.';else{save.redeemed=true;save.coins+=1000;store();toon('win');m='+1000 coins!'}}
+    const s=ui.scrollTop;dress(m);ui.scrollTop=s};
+  ui.querySelectorAll('.pets canvas').forEach((cv2,i)=>{const c=cv2.getContext('2d');c.translate(40,70);c.scale(2.2,2.2);drawPet(c,i,0,0,1,0)});
+  ui.querySelectorAll('.chars:not(.pets) canvas').forEach((cv2,i)=>{const c=cv2.getContext('2d'),keep=save.who;save.who=i;c.translate(40,92);c.scale(1.25,1.25);hero(c,0,0,1);save.who=keep});
   ui.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.i,id=k+i;if(SHOP[k][i][1]&&!save.own.includes(id)){save.coins-=SHOP[k][i][1];save.own.push(id);beep(900,.15,'square',1400)}save[k]=i;store();const s=ui.scrollTop;dress();ui.scrollTop=s});
+
 }
 /* ---------- rooms: no server, so a shared code seeds the same tower ---------- */
 const PCOL=['#ff6b57','#4fd1b0'];
@@ -412,7 +427,7 @@ function fromLink(){
   const R=roomData(m[1]);if(m[2])R.friend=Math.max(R.friend,+m[2]);store();begin(()=>room(m[1]));return true;
 }
 addEventListener('hashchange',()=>{if(state!=='play'&&state!=='paused')fromLink()});
-function preview(){const c=document.getElementById('pv').getContext('2d');c.translate(80,158);c.scale(2.3,2.3);hero(c,0,0,1)}
+function preview(){const c=document.getElementById('pv').getContext('2d');c.translate(80,158);c.scale(2.3,2.3);hero(c,0,0,1);drawPet(c,save.pet|0,-23,0,1,0)}
 pb.onclick=()=>{state='paused';pb.hidden=true;show('<h2>Paused</h2>',[['Resume','go',()=>{state='play';ui.hidden=true;pb.hidden=false}],['Menu','',menu]])};
 /* ---------- drawing ---------- */
 function rr(c,a,b,w,h,r,col){c.fillStyle=col;c.beginPath();c.roundRect(a,b,w,h,r);c.fill()}
@@ -472,6 +487,23 @@ function hero(c,px,py,dirx,vy=0){
   if(h===3){c.strokeStyle='#4fd1b0';c.lineWidth=3;c.beginPath();c.arc(0,-28,13,3.14,6.28);c.stroke();rr(c,-16,-31,6,10,3,'#4fd1b0');rr(c,10,-31,6,10,3,'#4fd1b0')}
   if(h===4){rr(c,-8,-42,16,8,1,'#fff');for(const a of[-7,0,7])dot(c,a,-44,6,'#fff')}
   if(h===5){c.fillStyle='#ffc53d';c.beginPath();[[-10,-35],[-11,-48],[-5,-41],[0,-50],[5,-41],[11,-48],[10,-35]].forEach(([a,b])=>c.lineTo(a,b));c.fill()}
+  c.restore();
+}
+function drawPet(c,n,a,b,dir,t){
+  if(!n)return;const k='#241c3a',flap=Math.sin(t*14)*3;
+  const oval=(px,py,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(px,py,rx,ry,0,0,7);c.fill()};
+  const tri=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([p,q])=>c.lineTo(p,q));c.fill()};
+  c.save();c.translate(a,b);c.scale(dir||1,1);
+  const col=['','#ffd84a','#c98d5a','#ff5a6e','#63c76a'][n];
+  if(n===4){tri([[-4,-10],[-18,-22+flap],[-8,-4]],'#ffa24a');line(c,[[-7,-4],[-15,0],[-17,-5]],col,3.5)}
+  if(n===3){line(c,[[-6,-5],[-14,2]],'#3b7fe0',4)}
+  oval(0,-7,9,8,k);oval(0,-7,8,7,col);oval(4,-16,7.5,7.5,k);oval(4,-16,6.5,6.5,col);
+  if(n===2){oval(-1,-17,3,6,'#8a5a3b');line(c,[[-7,-8],[-12,-13+flap]],col,3);oval(9,-14,4,3,'#f3d3ae');oval(11,-15,1.5,1.3,k)}
+  else if(n!==4){tri([[9,-17],[15,-14],[9,-12]],n===3?'#ffc53d':'#ff8a2a')}
+  else{oval(10,-13,4,3,col);tri([[1,-21],[2,-27],[5,-22]],'#ffe9a8');tri([[6,-22],[9,-26],[10,-20]],'#ffe9a8')}
+  if(n===1||n===3)oval(-2,-7,5,3+flap*.5,n===1?'#f0b71e':'#3bb273');
+  oval(5.5,-17.5,1.7,1.9,k);oval(6,-18,.6,.6,'#fff');
+  line(c,[[-3,0],[-3,2]],k,2);line(c,[[3,0],[3,2]],k,2);
   c.restore();
 }
 function canopy(a,b,w,to){
@@ -578,6 +610,10 @@ function draw(){
   if(g.open)canopy(p.x,p.y-70,30,p.y-18);
   else if(g.chute){rr(x,p.x-p.face*15-5,p.y-19,10,15,3,'#ff6b57')}
   hero(x,p.x,p.y,p.face,g.started?p.vy:0);
+  if(g.pet){const m=g.buddy,tx=g.petFly?p.x:p.x-p.face*27,ty=g.petFly?p.y-64:p.y-Math.abs(Math.sin(g.t*6))*14;
+    if(Math.abs(ty-m.y)>220){m.x=tx;m.y=ty}
+    m.x+=(tx-m.x)*(g.petFly?1:.18);m.y+=(ty-m.y)*(g.petFly?1:.3);drawPet(x,g.pet,m.x,m.y,p.face,g.t);
+    if(g.petFly)line(x,[[m.x,m.y],[p.x,p.y-46]],'#fff4dc',1.5)}
   if(g.shield){x.strokeStyle='#aee9ff';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y-20,27,0,7);x.stroke()}
   if(g.rocket>0){rr(x,p.x-5,p.y+1,10,12+Math.random()*10,5,'#ff6b57')}
   if(g.stun>0)for(let i=0;i<3;i++)dot(x,p.x+Math.cos(g.t*9+i*2)*15,p.y-44+Math.sin(g.t*9+i*2)*4,2.5,'#ffc53d');
@@ -645,7 +681,7 @@ resize();menu();fromLink();requestAnimationFrame(loop);
 (()=>{
 const PRE='natta-live-v1-',opts=()=>window.NATTA_PEER||{};
 let L=null;
-const look=()=>[save.hat,save.face,save.shirt,save.who|0];
+const look=()=>[save.hat,save.face,save.shirt,save.who|0,save.pet|0];
 const num=v=>Number.isFinite(v)?v:0;
 function leave(){const l=L;L=null;if(l){clearInterval(l.timer);try{l.peer.destroy()}catch(e){}}}
 function fail(msg){leave();state='menu';g=null;pb.hidden=true;show(`<h2>Not connected</h2><p>${msg}</p>`,[['Try again','go',lobby],['Menu','',menu]])}
@@ -698,12 +734,12 @@ function ready(){
 function startBoth(){const seed=Date.now()&0xffffff;L.c.send({t:'go',seed});run(seed)}
 function run(seed){
   const me=L;
-  me.f={name:me.name||'Friend',look:me.f?me.f.look:[0,0,1,0],x:W/2,y:0,tx:W/2,ty:0,face:1,vy:0,floor:0,over:false};
+  me.f={name:me.name||'Friend',look:me.f?me.f.look:[0,0,1,0,0],x:W/2,y:0,tx:W/2,ty:0,face:1,vy:0,floor:0,over:false};
   me.mine=null;me.playing=true;
   start('inf',0,{seed,line:0,name:'',live:true,done:f=>{me.mine=f;me.c.send({t:'over',floor:f});result()}});
   g.count=3;pb.hidden=true;
 }
-const okLook=a=>Array.isArray(a)&&a.length===4&&a.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i===3?CHARS.length:6));
+const okLook=a=>Array.isArray(a)&&a.length===5&&a.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i===3?CHARS.length:i===4?PETS.length:6));
 function got(m){
   if(m.t==='hi'&&okLook(m.look)){L.f=Object.assign(L.f||{},{look:m.look,name:cleanName(m.name)||'Friend'});L.name=L.f.name;if(state==='menu'&&!L.playing)ready()}
   else if(m.t==='go'&&!L.host)run(num(m.seed));
@@ -738,14 +774,15 @@ const draw0=draw;draw=()=>{
   if(!f.over){
     if(sy<0)label('▲ '+f.name)(100);
     else if(sy>H)label('▼ '+f.name)(H-14);
-    else{const keep=look();[save.hat,save.face,save.shirt,save.who]=f.look;x.globalAlpha=.85;hero(x,f.x,sy,f.face,f.vy);x.globalAlpha=1;[save.hat,save.face,save.shirt,save.who]=keep;label(f.name)(sy-58)}
+    else{const keep=look();[save.hat,save.face,save.shirt,save.who]=f.look.slice(0,4);x.globalAlpha=.85;hero(x,f.x,sy,f.face,f.vy);drawPet(x,f.look[4],f.x-f.face*27,sy,f.face,g.t);x.globalAlpha=1;[save.hat,save.face,save.shirt,save.who]=keep;label(f.name)(sy-58)}
   }
   x.textAlign='right';x.font="17px 'Lilita One',sans-serif";x.fillStyle='#4fd1b0';x.fillText(f.name+': '+f.floor+(f.over?' (fell)':''),W-12,28);
   if(g.count>0){x.textAlign='center';x.font="80px 'Lilita One',sans-serif";x.fillStyle='#ffc53d';x.fillText(Math.ceil(g.count),W/2,230)}
   x.restore();
 };
 const pause0=pb.onclick;pb.onclick=()=>{if(!isLive())pause0()};
-const menu0=menu;menu=()=>{leave();menu0();const b=document.createElement('button');b.textContent='Play live';b.className='go';b.onclick=()=>begin(lobby);ui.firstChild.querySelector('button').before(b)};
+playOnline=()=>{state='menu';show('<h2>Play online</h2>',[['Live with a friend','go',lobby],['Room code: play any time','alt',rooms],['Back','',menu]])};
+const menu0=menu;menu=()=>{leave();menu0()};
 const fromHash=()=>{const m=/^#live-(\d{4})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname);begin(()=>join(m[1]));return true};
 addEventListener('hashchange',()=>{if(state!=='play')fromHash()});
 if(state==='menu'){if(!fromHash()&&!location.hash)menu()}
