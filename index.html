@@ -24,7 +24,7 @@ button:focus-visible{outline:3px solid var(--gold)}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .row button{font-size:14px;padding:9px 2px}
 .on{outline:3px solid var(--gold)}
-.main{display:grid;grid-template-columns:1fr 1fr}.main>:not(button),.main>.go,.main>.alt{grid-column:1/-1}.main button{padding:11px 4px}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:8px}.main canvas{width:80px!important;height:83px!important}.main>:not(button),.main>.go,.main>.alt{grid-column:1/-1}.main button{padding:11px 4px}
 input{font:22px var(--f);text-align:center;border:0;border-radius:14px;padding:10px;background:var(--ink);color:var(--night);user-select:text;-webkit-user-select:text}
 #pause{position:absolute;right:10px;top:10px;padding:6px 14px}
 </style>
@@ -104,7 +104,24 @@ function tutorial(i,then){
   show(`<p style="font-size:44px">${icon}</p><h2>${title}</h2><p>${text}</p><p>${i+1} of ${LESSONS.length}</p>`,
     [[last?'Yalla!':'Next','go',()=>{if(!last)return tutorial(i+1,then);save.tut=true;store();then()}],['Back to menu','',menu]]);
 }
-const begin=then=>save.tut?then():tutorial(0,then);
+const begin=then=>{const go=()=>save.tut?then():tutorial(0,then);save.name?go():askName(go)};
+/* guest name: no account, kept on this device; markup characters are dropped because names reach other players */
+const cleanName=t=>String(t||'').replace(/[<>&"'`.$#\[\]\/\\\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14).trim();
+/* the leaderboard layer replaces this to reserve names worldwide; without it any name is free */
+let claimName=async()=>true;
+function askName(then){
+  state='menu';
+  show(`<h2>Your name</h2><p>No account needed. Friends see this name.</p>`,[]);
+  const box=ui.firstChild,i=document.createElement('input');i.id='name';i.maxLength=14;i.dir='auto';i.autocomplete='off';i.value=save.name||'';i.placeholder='Guest';i.setAttribute('aria-label','Your name');
+  const b=document.createElement('button');b.textContent='Save';b.className='go';
+  const note=document.createElement('p');note.id='taken';note.style.color='var(--gold)';
+  b.onclick=async()=>{const typed=cleanName(i.value);b.disabled=true;note.textContent='';
+    for(let t=0;t<5;t++){const n=typed||'Guest '+(1000+Math.random()*9000|0);
+      if(await claimName(n)){save.name=n;store();return then()}
+      if(typed)break}
+    b.disabled=false;note.textContent='That name is taken. Try another.'};
+  box.append(i,b,note);
+}
 /* ---------- game ---------- */
 let g=null,state='menu';
 function rng(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
@@ -291,7 +308,7 @@ function land(q){
 }
 function end(win){
   state='over';pb.hidden=true;drag=null;
-  if(g.vs){save.coins+=g.coins;store();say('fall');return g.vs.done(g.floor,g.score)}
+  if(g.vs){save.coins+=g.coins;save.bestFloor=Math.max(save.bestFloor||0,g.floor);store();say('fall');return g.vs.done(g.floor,g.score)}
   save.coins+=g.coins+(win?10:0);
   if(win){save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,g.level+1));}
   const newBest=g.mode==='inf'&&g.score>save.best;if(newBest)save.best=g.score;
@@ -326,7 +343,7 @@ function gift(){
 }
 function menu(){state='menu';g=null;pb.hidden=true;
   show(`<h1>NATTA!</h1><p>Jump the city. Don't look down.</p><canvas id="pv" width="160" height="165" style="width:112px;height:116px;margin:auto;flex:none"></canvas><p>Coins ${save.coins} · Best ${save.best}</p>`,
-  [...(save.giftDay===dayKey(0)?[]:[['Daily gift','go',gift]]),['Levels','go',()=>begin(levels)],['Infinite mode','alt',()=>begin(()=>start('inf',0))],['Room codes','go',()=>begin(rooms)],['How to play','',()=>tutorial(0,menu)],[save.noMusic?'Music: off':'Music: on','',()=>{save.noMusic=!save.noMusic;store();menu()}],['Dress up','',dress],[save.mute?'Sound: off':'Sound: on','',()=>{save.mute=!save.mute;store();menu()}]]);
+  [...(save.giftDay===dayKey(0)?[]:[['Daily gift','go',gift]]),['Levels','go',()=>begin(levels)],['Infinite mode','alt',()=>begin(()=>start('inf',0))],['Room codes','go',()=>begin(rooms)],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],[save.noMusic?'Music: off':'Music: on','',()=>{save.noMusic=!save.noMusic;store();menu()}],['Dress up','',dress],[save.mute?'Sound: off':'Sound: on','',()=>{save.mute=!save.mute;store();menu()}]]);
   ui.firstChild.classList.add('main');
   preview();
 }
@@ -359,7 +376,7 @@ function room(code){state='menu';g=null;pb.hidden=true;
   const vs=()=>({seed:+code*7919,line:R.friend||R.me,name:R.friend?'FRIEND':'YOU',done:f=>{R.me=Math.max(R.me,f);store();room(code)}});
   const verdict=R.friend&&R.me?(R.me>R.friend?'You are ahead!':R.me===R.friend?'Level with your friend.':'Your friend is ahead. Try again!'):R.friend?'Your friend reached floor '+R.friend+'. Beat it!':R.me?'Now send the challenge to a friend.':'Play, then send your score to a friend.';
   show(`<p>Room</p><h1 style="letter-spacing:6px">${code}</h1>${R.me||R.friend?bars([['You',R.me,PCOL[0]],['Friend',R.friend,PCOL[1]]]):''}<p>${verdict}</p>`,
-    [[R.me?'Play again':'Play','go',()=>start('inf',0,vs())],['Send challenge','alt',e=>copy(`تعالى العب معايا Natta! كود الأوضة: ${code}${R.me?'، أنا وصلت للدور '+R.me:''}\n${LINK}#r-${code}${R.me?'-'+R.me:''}`,e.target)],['Back','',rooms],['Menu','',menu]]);
+    [[R.me?'Play again':'Play','go',()=>start('inf',0,vs())],['Send challenge','alt',e=>copy(`${save.name} بيقولك: تعالى العب معايا Natta! كود الأوضة: ${code}${R.me?'، أنا وصلت للدور '+R.me:''}\n${LINK}#r-${code}${R.me?'-'+R.me:''}`,e.target)],['Back','',rooms],['Menu','',menu]]);
 }
 /* a challenge link opens its room directly */
 function fromLink(){
@@ -610,7 +627,7 @@ function join(code){
 }
 function wire(me,c){
   me.c=c;
-  const up=()=>{c.send({t:'hi',look:look()});ready()};
+  const up=()=>{c.send({t:'hi',look:look(),name:save.name});ready()};
   c.open?up():c.on('open',up);
   let last=0;
   c.on('data',m=>{if(L===me&&m&&typeof m==='object'){last=Date.now();got(m)}});
@@ -623,20 +640,20 @@ function wire(me,c){
 }
 function ready(){
   state='menu';g=null;pb.hidden=true;
-  show(`<h2>Friend connected!</h2><p>${L.host?'Press start when you are both ready.':'Waiting for your friend to press start…'}</p>`,
+  show(`<h2>${L.name||'Friend'} connected!</h2><p>${L.host?'Press start when you are both ready.':'Waiting for your friend to press start…'}</p>`,
     [...(L.host?[['Start','go',startBoth]]:[]),['Leave','',()=>{leave();menu()}]]);
 }
 function startBoth(){const seed=Date.now()&0xffffff;L.c.send({t:'go',seed});run(seed)}
 function run(seed){
   const me=L;
-  me.f={look:me.f?me.f.look:[0,0,1],x:W/2,y:0,tx:W/2,ty:0,face:1,vy:0,floor:0,over:false};
+  me.f={name:me.name||'Friend',look:me.f?me.f.look:[0,0,1],x:W/2,y:0,tx:W/2,ty:0,face:1,vy:0,floor:0,over:false};
   me.mine=null;me.playing=true;
   start('inf',0,{seed,line:0,name:'',live:true,done:f=>{me.mine=f;me.c.send({t:'over',floor:f});result()}});
   g.count=3;pb.hidden=true;
 }
 const okLook=a=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isInteger(n)&&n>=0&&n<6);
 function got(m){
-  if(m.t==='hi'&&okLook(m.look)){L.f=Object.assign(L.f||{},{look:m.look})}
+  if(m.t==='hi'&&okLook(m.look)){L.f=Object.assign(L.f||{},{look:m.look,name:cleanName(m.name)||'Friend'});L.name=L.f.name;if(state==='menu'&&!L.playing)ready()}
   else if(m.t==='go'&&!L.host)run(num(m.seed));
   else if(!L.f)return;
   else if(m.t==='p'){Object.assign(L.f,{tx:num(m.x),ty:num(m.y),vy:num(m.vy),face:m.face<0?-1:1,floor:num(m.floor)|0})}
@@ -644,14 +661,14 @@ function got(m){
 }
 function result(){
   const me=L,f=me.f,mine=me.mine;
-  const rows=bars([['You',mine,'#ff6b57'],['Friend',f.floor,'#4fd1b0']]);
+  const rows=bars([['You',mine,'#ff6b57'],[f.name,f.floor,'#4fd1b0']]);
   if(!f.over){
     show(`<h2>You fell!</h2>${rows}<p>Your friend is still jumping…</p>`,[['Leave','',()=>{leave();menu()}]]);
     const p=ui.firstChild;const t=setInterval(()=>{if(L!==me||me.f!==f||f.over)return clearInterval(t);const b=p.querySelectorAll('b')[1];if(b)b.textContent=f.floor},300);
     return;
   }
   me.playing=false;toon('win');
-  show(`<h2>${mine>f.floor?'You win!':mine<f.floor?'Your friend wins!':'A tie!'}</h2>${rows}<p>${me.host?'':'Your friend can start a rematch.'}</p>`,
+  show(`<h2>${mine>f.floor?'You win!':mine<f.floor?f.name+' wins!':'A tie!'}</h2>${rows}<p>${me.host?'':'Your friend can start a rematch.'}</p>`,
     [...(me.host?[['Rematch','go',startBoth]]:[]),['Leave','',()=>{leave();menu()}]]);
 }
 addEventListener('pagehide',()=>{if(L&&L.c)L.c.close()});
@@ -667,11 +684,11 @@ const draw0=draw;draw=()=>{
   const sy=f.y-g.cam,label=t=>{x.font="15px 'Lilita One',sans-serif";x.textAlign='center';x.fillStyle='#4fd1b0';x.strokeStyle='#1d1840';x.lineWidth=3;const tx=Math.max(40,Math.min(W-40,f.x));return y=>{x.strokeText(t,tx,y);x.fillText(t,tx,y)}};
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
   if(!f.over){
-    if(sy<0)label('▲ Friend')(100);
-    else if(sy>H)label('▼ Friend')(H-14);
-    else{const keep=look();[save.hat,save.face,save.shirt]=f.look;x.globalAlpha=.85;hero(x,f.x,sy,f.face,f.vy);x.globalAlpha=1;[save.hat,save.face,save.shirt]=keep;label('Friend')(sy-58)}
+    if(sy<0)label('▲ '+f.name)(100);
+    else if(sy>H)label('▼ '+f.name)(H-14);
+    else{const keep=look();[save.hat,save.face,save.shirt]=f.look;x.globalAlpha=.85;hero(x,f.x,sy,f.face,f.vy);x.globalAlpha=1;[save.hat,save.face,save.shirt]=keep;label(f.name)(sy-58)}
   }
-  x.textAlign='right';x.font="17px 'Lilita One',sans-serif";x.fillStyle='#4fd1b0';x.fillText('Friend: '+f.floor+(f.over?' (fell)':''),W-12,28);
+  x.textAlign='right';x.font="17px 'Lilita One',sans-serif";x.fillStyle='#4fd1b0';x.fillText(f.name+': '+f.floor+(f.over?' (fell)':''),W-12,28);
   if(g.count>0){x.textAlign='center';x.font="80px 'Lilita One',sans-serif";x.fillStyle='#ffc53d';x.fillText(Math.ceil(g.count),W/2,230)}
   x.restore();
 };
@@ -680,5 +697,45 @@ const menu0=menu;menu=()=>{leave();menu0();const b=document.createElement('butto
 const fromHash=()=>{const m=/^#live-(\d{4})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname);begin(()=>join(m[1]));return true};
 addEventListener('hashchange',()=>{if(state!=='play')fromHash()});
 if(state==='menu'){if(!fromHash()&&!location.hash)menu()}
+})();
+</script>
+<script>
+/* ---------- global leaderboard: one row per device in a Firebase Realtime Database, over plain REST ---------- */
+(()=>{
+const DB=(window.NATTA_DB||'__DB__').replace(/\/+$/,'');
+if(!DB.startsWith('http'))return;
+if(!save.pid){save.pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);store()}
+/* a name belongs to the first device that writes it: the database rules refuse anyone else */
+const nameKey=n=>n.toLowerCase();
+claimName=async name=>{
+  const k=nameKey(name);if(save.claimed===k)return true;
+  try{const r=await fetch(`${DB}/names/${encodeURIComponent(k)}.json`,{method:'PUT',body:JSON.stringify(save.pid)});
+    if(r.ok){save.claimed=k;store();return true}
+    return r.status!==401&&r.status!==403;   /* anything but a refusal: keep the name and reserve it later */
+  }catch(e){return true}
+};
+/* sends this device's best infinite-mode floor when it (or the name) changed */
+async function submit(){
+  if(save.name&&!await claimName(save.name)){save.name='';store();return}
+  const f=save.bestFloor|0,key=f+'|'+save.name;
+  if(f<1||!save.name||save.sent===key||save.claimed!==nameKey(save.name))return;
+  return fetch(`${DB}/scores/${save.pid}.json`,{method:'PUT',body:JSON.stringify({n:save.name,f,t:Date.now()})}).then(r=>{if(r.ok){save.sent=key;store()}}).catch(()=>{});
+}
+function board(){
+  state='menu';g=null;pb.hidden=true;
+  show(`<h2>World top 20</h2><div id="rows"><p>Loading…</p></div>`,[['Back','',menu]]);
+  const list=document.getElementById('rows');
+  const say1=t=>{const p=document.createElement('p');p.textContent=t;list.replaceChildren(p)};
+  submit().then(()=>fetch(`${DB}/scores.json?orderBy=%22f%22&limitToLast=20`,{cache:'no-store'})).then(r=>{if(!r.ok)throw 0;return r.json()}).then(data=>{
+    const rows=Object.entries(data||{}).filter(([,v])=>v&&Number.isFinite(v.f)).sort((a,b)=>b[1].f-a[1].f||a[1].t-b[1].t);
+    if(!rows.length)return say1('No scores yet. Play Infinite mode to be first!');
+    list.replaceChildren(...rows.map(([id,v],i)=>{const d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:34px 1fr 52px;gap:6px;padding:5px 8px;border-radius:8px;text-align:left;'+(id===save.pid?'background:var(--coral)':'');
+      for(const[t,st]of[[i+1,''],[cleanName(v.n)||'Guest','overflow:hidden;white-space:nowrap;text-overflow:ellipsis'],[v.f,'text-align:right;color:var(--gold)']]){const e=document.createElement('span');e.textContent=t;e.style.cssText=st;d.append(e)}
+      return d}));
+  }).catch(()=>say1('Could not load the leaderboard. Check your internet.'));
+}
+const end0=end;end=win=>{end0(win);submit()};
+const menu0=menu;menu=()=>{menu0();const b=document.createElement('button');b.textContent='Leaderboard';b.className='alt';b.onclick=()=>begin(board);ui.firstChild.querySelector('button').before(b);submit()};
+if(state==='menu'&&g===null&&ui.querySelector('#pv'))menu();
 })();
 </script></body></html>
