@@ -371,7 +371,7 @@ function gift(){
 }
 function menu(){state='menu';g=null;pb.hidden=true;
   show(`<h1>NATTA!</h1><p>Jump the city. Don't look down.</p><canvas id="pv" width="160" height="165" style="width:112px;height:116px;margin:auto;flex:none"></canvas><p>Coins ${save.coins} · Best ${save.best}</p>`,
-  [['Levels','go',()=>begin(levels)],['Infinite mode','alt',()=>begin(()=>start('inf',0))],['Play online','go',()=>begin(()=>playOnline())],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Shop','',()=>dress()]]);
+  [['Play','go',()=>begin(()=>start('inf',0))],['Multiplayer','alt',()=>begin(()=>playOnline())],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Shop','',()=>dress()]]);
   corner('gear','Settings',GEAR,settings);if(save.giftDay!==dayKey(0))corner('gift','Daily gift',PRESENT,gift);
   ui.firstChild.classList.add('main');
   preview();
@@ -845,7 +845,7 @@ const draw0=draw;draw=()=>{
   x.restore();
 };
 const pause0=pb.onclick;pb.onclick=()=>{if(!isLive())pause0()};
-playOnline=()=>{state='menu';show('<h2>Play online</h2>',[['Live with a friend','go',lobby],['Room code: play any time','alt',rooms],['Back','',menu]])};
+playOnline=()=>{state='menu';show('<h2>Multiplayer</h2>',[['Live with a friend','go',lobby],['Room code: play any time','alt',rooms],['Back','',menu]])};
 const menu0=menu;menu=()=>{leave();menu0()};
 const fromHash=()=>{const m=/^#live-(\d{4})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname);begin(()=>join(m[1]));return true};
 addEventListener('hashchange',()=>{if(state!=='play')fromHash()});
@@ -881,7 +881,7 @@ function board(){
   const say1=t=>{const p=document.createElement('p');p.textContent=t;list.replaceChildren(p)};
   submit().then(()=>fetch(`${DB}/scores.json?orderBy=%22f%22&limitToLast=20`,{cache:'no-store'})).then(r=>{if(!r.ok)throw 0;return r.json()}).then(data=>{
     const rows=Object.entries(data||{}).filter(([,v])=>v&&Number.isFinite(v.f)).sort((a,b)=>b[1].f-a[1].f||a[1].t-b[1].t);
-    if(!rows.length)return say1('No scores yet. Play Infinite mode to be first!');
+    if(!rows.length)return say1('No scores yet. Press Play to be first!');
     scoreRows(list,rows.map(([id,v])=>[cleanName(v.n)||'Guest',v.f,id===save.pid]));
   }).catch(()=>say1('Could not load the leaderboard. Check your internet.'));
 }
