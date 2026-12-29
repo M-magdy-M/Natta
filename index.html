@@ -469,6 +469,9 @@ function standOn(f){
 }
 function revive(){
   const used=Math.min(g.coins,REVIVE);g.coins-=used;save.coins-=REVIVE-used;store();
+  resume();
+}
+function resume(){
   const p=g.p,q=standOn(g.floor);
   g.items=g.items.filter(i=>i.p!==q);g.falls=[];g.shoes=[];g.boss=null;g.bits=[];g.rain=[];g.event=null;
   Object.assign(p,{x:W/2,y:q.y,vx:0,vy:0});Object.assign(g,{cam:q.y-H*.65,stun:0,dive:null,open:false,combo:0,comboT:0,fallIn:3,started:false,again:true});
@@ -476,7 +479,7 @@ function revive(){
 }
 function end(win){
   if(!win&&!g.vs&&g.mode==='inf'&&!g.offered&&save.coins+g.coins>=REVIVE)return offer();
-  state='over';pb.hidden=true;drag=null;
+  state='over';pb.hidden=true;drag=null;g.banked=true;
   if(g.vs){save.coins+=g.coins;save.bestFloor=Math.max(save.bestFloor||0,g.floor);store();say('fall');return g.vs.done(g.floor,g.score)}
   save.coins+=g.coins+(win?10:0);
   if(win){save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,g.level+1));}
@@ -492,6 +495,16 @@ function end(win){
   <p>Floor ${g.floor}${m==='level'?' of '+g.goal:''} · Score ${g.score} · +${g.coins+(win?10:0)} coins</p>`,
   [[win&&L<LEVELS?'Next level':'Play again','go',()=>start(m,win&&L<LEVELS?L+1:L)],['Share my score','',e=>share(floor,e.target)],...(win?[['Shop','alt',()=>dress()]]:[]),['Menu','',menu]]);
 }
+/* five quick taps on an empty part of a solo loss screen carry the run on */
+let secretTaps=0,secretAt=0;
+ui.addEventListener('pointerdown',e=>{
+  if(state!=='over'||!g||g.vs||g.mode!=='inf'||e.target.closest('button,input,textarea')){secretTaps=0;return}
+  secretTaps=e.timeStamp-secretAt<600?secretTaps+1:1;secretAt=e.timeStamp;
+  if(secretTaps<5)return;
+  secretTaps=0;
+  if(g.banked){g.coins=0;g.banked=false} /* already in the purse */
+  resume();
+});
 /* ---------- screens ---------- */
 const LINK=location.origin+location.pathname;
 function share(floor,btn){copy(isAr()?`وصلت للدور ${floor} في Natta، وريني شطارتك! ${LINK}`:`I reached floor ${floor} in Natta. Beat that! ${LINK}`,btn)}
