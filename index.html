@@ -459,11 +459,17 @@ function offer(){
   show(`<h2>Second chance?</h2><p>Keep going from floor ${g.floor} for ${REVIVE} coins.</p><p>You have ${save.coins+g.coins}.</p>`,
     [['Continue','go',revive],['No thanks','',()=>end(false)]]);
 }
+/* a safe floor at f, with a ledge on every floor above it: old ones are dropped once off screen, so put them back */
+function standOn(f){
+  let q=g.plats.find(a=>a.f===f);if(!q){q={f,y:-f*GAP};g.plats.push(q)}
+  Object.assign(q,{x:0,w:W,type:'base',v:0,gone:undefined});
+  for(let i=f+1;i<=g.top;i++){const old=g.plats.find(a=>a.f===i);
+    if(!old)g.plats.push({f:i,w:120,x:i%2?60:180,y:-i*GAP,type:'ledge',v:0});else if(old.gone!==undefined){old.gone=undefined;old.type='ledge'}}
+  g.plats.sort((a,b)=>a.f-b.f);g.last=f;return q;
+}
 function revive(){
   const used=Math.min(g.coins,REVIVE);g.coins-=used;save.coins-=REVIVE-used;store();
-  const p=g.p,f=g.last||0;let q=g.plats.find(a=>a.f===f);
-  if(!q){q={f,y:-f*GAP};g.plats.unshift(q)}
-  Object.assign(q,{x:0,w:W,type:'base',v:0,gone:undefined});
+  const p=g.p,q=standOn(g.floor);
   g.items=g.items.filter(i=>i.p!==q);g.falls=[];g.shoes=[];g.boss=null;g.bits=[];g.rain=[];g.event=null;
   Object.assign(p,{x:W/2,y:q.y,vx:0,vy:0});Object.assign(g,{cam:q.y-H*.65,stun:0,dive:null,open:false,combo:0,comboT:0,fallIn:3,started:false,again:true});
   state='play';ui.hidden=true;pb.hidden=false;
@@ -647,9 +653,7 @@ function runEnd(made){
   backToTower();if(made)toon('win');else{buzz(90);say('hit')}
 }
 function backToTower(){
-  const f=g.floor;let q=g.plats.find(o=>o.f===f);
-  if(!q){q={f,y:-f*GAP};g.plats.unshift(q)}
-  Object.assign(q,{x:0,w:W,type:'base',v:0,gone:undefined});g.last=f;
+  const q=standOn(g.floor);
   g.items=g.items.filter(i=>i.p!==q);g.falls=[];g.shoes=[];g.boss=null;g.rain=[];g.event=null;
   Object.assign(g.p,{x:W/2,y:q.y,vx:0,vy:0});Object.assign(g,{cam:q.y-H*.65,stun:0,dive:null,open:false,balloon:0,rocket:0,combo:0,comboT:0,fallIn:3,started:false,again:true});
   g.back=2.5;state='play';ui.hidden=true;pb.hidden=false;
