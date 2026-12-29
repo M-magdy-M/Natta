@@ -156,8 +156,9 @@ function askName(then){
   box.append(i,b,note);
 }
 /* ---------- Arabic and English: English is the source text, Arabic is looked up as it reaches the screen ---------- */
-const AR_TEXT={"You crashed!": "خبطت!", "Run: alley and rooftops": "جري: الحارة والأسطح", "Run": "الجري", "Tap to jump, tap again in the air. Swipe down to slide.": "دوس عشان تنط، ودوس تاني وانت في الهوا. اسحب لتحت عشان تتزحلق.", "The Alley": "الحارة", "The Rooftops": "الأسطح", "coins": "عملة", "Coins": "العملات", "Tap to start and jump": "دوس عشان تبدأ وتنط", "Swipe down to slide": "اسحب لتحت عشان تتزحلق", "Theme: Auto": "الشكل: تلقائي", "Theme: Classic": "الشكل: العادي", "Theme: Christmas": "الشكل: كريسماس", "Play": "العب", "Multiplayer": "لعب جماعي", "How to play": "طريقة اللعب", "Guest": "ضيف", "Scores": "النتايج", "Shop": "المحل", "Achievements": "الإنجازات", "Jump the city. Don't look down.": "نط فوق المدينة.. ومتبصش تحت.", "Settings": "الإعدادات", "Music: on": "المزيكا: شغالة", "Music: off": "المزيكا: مقفولة", "Sound: on": "الصوت: شغال", "Sound: off": "الصوت: مقفول", "Vibration: on": "الاهتزاز: شغال", "Vibration: off": "الاهتزاز: مقفول", "Done": "تم", "Back": "رجوع", "Menu": "القائمة", "Next": "التالي", "Yalla!": "يلا!", "Yalla": "يلا", "Back to menu": "القائمة الرئيسية", "Slide to move": "حرك صباعك", "Slide your finger anywhere. Swipe faster to jump higher and skip floors.": "حرك صباعك في أي مكان. كل ما تسحب أسرع، تنط أعلى وتعدي أدوار.", "Tap for tricks": "دوس للحركات", "Two quick taps: a double jump. Three: a super jump, which recharges.": "دوستين بسرعة: نطة مزدوجة. تلاتة: سوبر نطة، وبتتشحن تاني.", "Watch out": "خد بالك", "Catch parachutes and power-ups. Dodge pots, cats and slippers. Stomp other jumpers.": "المّ الباراشوت والقدرات. اتفادى القصاري والقطط والشباشب. ونط فوق اللي بينطوا.", "Your name": "اسمك", "No account needed. Friends see this name.": "من غير حساب. صحابك هيشوفوا الاسم ده.", "Save": "حفظ", "That name is taken. Try another.": "الاسم ده متاخد. جرب غيره.", "Paused": "متوقف", "Resume": "كمّل", "Second chance?": "فرصة كمان؟", "Continue": "كمّل", "No thanks": "لا شكراً", "New best!": "رقم قياسي جديد!", "You fell!": "وقعت!", "Play again": "العب تاني", "Next level": "المرحلة الجاية", "Share my score": "شارك نتيجتي", "Daily gift": "هدية اليوم", "Characters": "الشخصيات", "Pets: a 20-floor lift now and then": "الحيوانات: بترفعك 20 دور كل شوية", "Clothes": "اللبس", "Redeem code": "كود الهدية", "Redeem": "استخدم", "That code does not work.": "الكود ده مش شغال.", "+1000 coins!": "+1000 عملة!", "Yes, buy it": "أيوه، اشتري", "No": "لا", "Boy": "ولد", "Girl": "بنت", "Hijab": "محجبة", "Bunny": "أرنب", "Cat": "قطة", "Dog": "كلب", "Panda": "باندا", "Frog": "ضفدع", "Monkey": "قرد", "Lion": "أسد", "Alien": "فضائي", "Robot": "روبوت", "No pet": "من غير", "Chick": "كتكوت", "Puppy": "جرو", "Parrot": "ببغاء", "Dragon": "تنين", "No hat": "من غير", "Cap": "كاب", "Tarboosh": "طربوش", "Headphones": "سماعة", "Chef": "شيف", "Crown": "تاج", "Fanoos cap": "طاقية فانوس", "Eid party hat": "طرطور العيد", "Smile": "ابتسامة", "Shades": "نضارة شمس", "Moustache": "شنب", "Wink": "غمزة", "Wow": "واو", "Coral": "مرجاني", "Mint": "نعناعي", "Gold": "دهبي", "Sky": "سماوي", "Purple": "بنفسجي", "White": "أبيض", "No trail": "من غير", "Stars": "نجوم", "Fire": "نار", "Rooftop rookie": "مبتدئ السطوح", "Sky walker": "ماشي في السما", "Ya salam!": "يا سلام!", "Cat dodger": "هارب من القطط", "Out of my way": "وسّع من طريقي", "Piggy bank": "الحصالة", "Slipper survivor": "ناجي من الشباشب", "Reach floor 50": "اوصل للدور 50", "Reach floor 100": "اوصل للدور 100", "Reach a x30 combo": "اعمل كومبو x30", "Get past 10 cats": "عدّي 10 قطط", "Bump 20 jumpers": "خبّط 20 واحد", "Collect 500 coins": "اجمع 500 عملة", "Outlast a boss": "استحمل لحد ما الزعيم يمشي", "done": "خلص", "Room code": "كود الأوضة", "Everyone with the same code plays the same tower.": "كل اللي معاه نفس الكود بيلعب نفس البرج.", "Create a new room": "اعمل أوضة جديدة", "Join room": "ادخل الأوضة", "Friend's code": "كود صاحبك", "Live room code": "كود الأوضة اللايف", "Room": "الأوضة", "You": "انت", "Friend": "صاحبك", "You are ahead!": "انت سابق!", "Level with your friend.": "متعادل مع صاحبك.", "Your friend is ahead. Try again!": "صاحبك سابقك. جرب تاني!", "Now send the challenge to a friend.": "ابعت التحدي لصاحبك دلوقتي.", "Play, then send your score to a friend.": "العب، وبعدها ابعت نتيجتك لصاحبك.", "Send challenge": "ابعت التحدي", "Live with a friend": "لايف مع صاحب", "Room code: play any time": "كود أوضة: العب في أي وقت", "Play live": "العب لايف", "Two phones, one tower. You see each other jump.": "موبايلين وبرج واحد، وبتشوفوا بعض.", "Create a room": "اعمل أوضة", "Join": "ادخل", "Not connected": "مفيش اتصال", "Try again": "حاول تاني", "The connection library did not load.": "مكتبة الاتصال محملتش.", "Opening room…": "بنفتح الأوضة…", "Cancel": "إلغاء", "Your room code": "كود أوضتك", "Waiting for your friend…": "مستنيين صاحبك…", "Send invite": "ابعت دعوة", "Could not open the room. Check your internet.": "مقدرناش نفتح الأوضة. اتأكد من النت.", "No room with that code. Ask your friend to keep the room open.": "مفيش أوضة بالكود ده. قول لصاحبك يسيبها مفتوحة.", "Could not connect. Check your internet.": "مقدرناش نتصل. اتأكد من النت.", "The two phones could not reach each other. Try the same Wi-Fi.": "الموبايلين معرفوش يوصلوا لبعض. جربوا على نفس الواي فاي.", "Lost your friend. Check both phones are online and the game is on screen.": "صاحبك فصل. اتأكدوا من النت وإن اللعبة مفتوحة.", "Your friend left the room.": "صاحبك خرج من الأوضة.", "Press start when you are both ready.": "دوس ابدأ لما تكونوا جاهزين.", "Waiting for your friend to press start…": "مستنيين صاحبك يدوس ابدأ…", "Start": "ابدأ", "Leave": "خروج", "Your friend is still jumping…": "صاحبك لسه بينط…", "You win!": "كسبت!", "A tie!": "تعادل!", "Rematch": "ماتش تاني", "Your friend can start a rematch.": "صاحبك يقدر يبدأ ماتش تاني.", "World top 20": "أحسن 20 في العالم", "Loading…": "بيحمّل…", "No scores yet. Press Play to be first!": "لسه مفيش نتايج. العب وكن الأول!", "Could not load the leaderboard. Check your internet.": "مقدرناش نحمل الترتيب. اتأكد من النت.", "Your best floor, and friends you play live.": "أعلى دور وصلتله، وصحابك اللي لعبت معاهم لايف.", "Copy the text below": "انسخ الكلام اللي تحت", "Copied! Paste it to a friend": "اتنسخ! ابعته لصاحبك", "★ finish · ★ no hits · ★ half the coins": "★ خلصت · ★ من غير خبطة · ★ نص العملات", "Clear sky": "الجو صافي", "Khamaseen wind": "رياح الخماسين", "Rain: slippery!": "مطر: الأرض بتزحلق!", "Fog": "شبورة", "Snow: floaty jumps": "تلج: النط تقيل", "Cairo at dusk": "القاهرة وقت المغرب", "Giza desert": "صحرا الجيزة", "Alexandria sea": "بحر إسكندرية", "Above the clouds": "فوق السحاب", "Night on the Nile": "ليل على النيل", "Outer space": "الفضا", "The House": "البيت", "The Metro": "المترو", "The Mall": "المول", "The Mulid": "المولد", "Back outside!": "رجعنا بره!", "Balloon: tap it to let go": "البالونة: دوس عليها عشان تسيبها", "Parachute open: steer to a ledge": "الباراشوت مفتوح: وجّه نفسك لمنصة", "Parachute ready": "الباراشوت جاهز", "Blue eye: one rescue": "الخرزة الزرقا: إنقاذ مرة", "Super jump ready: 3 taps": "السوبر نطة جاهزة: 3 دوسات", "Slide your finger to continue": "حرك صباعك عشان تكمل", "Slide your finger to move": "حرك صباعك عشان تتحرك", "Swipe faster = jump higher": "اسحب أسرع = نط أعلى", "2 taps: double jump": "دوستين: نطة مزدوجة", "3 taps: super jump": "3 دوسات: سوبر نطة", "Shoo!": "هش!"};
+const AR_TEXT={"You crashed!": "خبطت!", "Tap to jump, tap again in the air. Swipe down to slide.": "دوس عشان تنط، ودوس تاني وانت في الهوا. اسحب لتحت عشان تتزحلق.", "The Alley": "الحارة", "The Rooftops": "الأسطح", "coins": "عملة", "Coins": "العملات", "Tap to start and jump": "دوس عشان تبدأ وتنط", "Swipe down to slide": "اسحب لتحت عشان تتزحلق", "Theme: Auto": "الشكل: تلقائي", "Theme: Classic": "الشكل: العادي", "Theme: Christmas": "الشكل: كريسماس", "Play": "العب", "Multiplayer": "لعب جماعي", "How to play": "طريقة اللعب", "Guest": "ضيف", "Scores": "النتايج", "Shop": "المحل", "Achievements": "الإنجازات", "Jump the city. Don't look down.": "نط فوق المدينة.. ومتبصش تحت.", "Settings": "الإعدادات", "Music: on": "المزيكا: شغالة", "Music: off": "المزيكا: مقفولة", "Sound: on": "الصوت: شغال", "Sound: off": "الصوت: مقفول", "Vibration: on": "الاهتزاز: شغال", "Vibration: off": "الاهتزاز: مقفول", "Done": "تم", "Back": "رجوع", "Menu": "القائمة", "Next": "التالي", "Yalla!": "يلا!", "Yalla": "يلا", "Back to menu": "القائمة الرئيسية", "Slide to move": "حرك صباعك", "Slide your finger anywhere. Swipe faster to jump higher and skip floors.": "حرك صباعك في أي مكان. كل ما تسحب أسرع، تنط أعلى وتعدي أدوار.", "Tap for tricks": "دوس للحركات", "Two quick taps: a double jump. Three: a super jump, which recharges.": "دوستين بسرعة: نطة مزدوجة. تلاتة: سوبر نطة، وبتتشحن تاني.", "Watch out": "خد بالك", "Catch parachutes and power-ups. Dodge pots, cats and slippers. Stomp other jumpers.": "المّ الباراشوت والقدرات. اتفادى القصاري والقطط والشباشب. ونط فوق اللي بينطوا.", "Your name": "اسمك", "No account needed. Friends see this name.": "من غير حساب. صحابك هيشوفوا الاسم ده.", "Save": "حفظ", "That name is taken. Try another.": "الاسم ده متاخد. جرب غيره.", "Paused": "متوقف", "Resume": "كمّل", "Second chance?": "فرصة كمان؟", "Continue": "كمّل", "No thanks": "لا شكراً", "New best!": "رقم قياسي جديد!", "You fell!": "وقعت!", "Play again": "العب تاني", "Next level": "المرحلة الجاية", "Share my score": "شارك نتيجتي", "Daily gift": "هدية اليوم", "Characters": "الشخصيات", "Pets: a 20-floor lift now and then": "الحيوانات: بترفعك 20 دور كل شوية", "Clothes": "اللبس", "Redeem code": "كود الهدية", "Redeem": "استخدم", "That code does not work.": "الكود ده مش شغال.", "+1000 coins!": "+1000 عملة!", "Yes, buy it": "أيوه، اشتري", "No": "لا", "Boy": "ولد", "Girl": "بنت", "Hijab": "محجبة", "Bunny": "أرنب", "Cat": "قطة", "Dog": "كلب", "Panda": "باندا", "Frog": "ضفدع", "Monkey": "قرد", "Lion": "أسد", "Alien": "فضائي", "Robot": "روبوت", "No pet": "من غير", "Chick": "كتكوت", "Puppy": "جرو", "Parrot": "ببغاء", "Dragon": "تنين", "No hat": "من غير", "Cap": "كاب", "Tarboosh": "طربوش", "Headphones": "سماعة", "Chef": "شيف", "Crown": "تاج", "Fanoos cap": "طاقية فانوس", "Eid party hat": "طرطور العيد", "Smile": "ابتسامة", "Shades": "نضارة شمس", "Moustache": "شنب", "Wink": "غمزة", "Wow": "واو", "Coral": "مرجاني", "Mint": "نعناعي", "Gold": "دهبي", "Sky": "سماوي", "Purple": "بنفسجي", "White": "أبيض", "No trail": "من غير", "Stars": "نجوم", "Fire": "نار", "Rooftop rookie": "مبتدئ السطوح", "Sky walker": "ماشي في السما", "Ya salam!": "يا سلام!", "Cat dodger": "هارب من القطط", "Out of my way": "وسّع من طريقي", "Piggy bank": "الحصالة", "Slipper survivor": "ناجي من الشباشب", "Reach floor 50": "اوصل للدور 50", "Reach floor 100": "اوصل للدور 100", "Reach a x30 combo": "اعمل كومبو x30", "Get past 10 cats": "عدّي 10 قطط", "Bump 20 jumpers": "خبّط 20 واحد", "Collect 500 coins": "اجمع 500 عملة", "Outlast a boss": "استحمل لحد ما الزعيم يمشي", "done": "خلص", "Room code": "كود الأوضة", "Everyone with the same code plays the same tower.": "كل اللي معاه نفس الكود بيلعب نفس البرج.", "Create a new room": "اعمل أوضة جديدة", "Join room": "ادخل الأوضة", "Friend's code": "كود صاحبك", "Live room code": "كود الأوضة اللايف", "Room": "الأوضة", "You": "انت", "Friend": "صاحبك", "You are ahead!": "انت سابق!", "Level with your friend.": "متعادل مع صاحبك.", "Your friend is ahead. Try again!": "صاحبك سابقك. جرب تاني!", "Now send the challenge to a friend.": "ابعت التحدي لصاحبك دلوقتي.", "Play, then send your score to a friend.": "العب، وبعدها ابعت نتيجتك لصاحبك.", "Send challenge": "ابعت التحدي", "Live with a friend": "لايف مع صاحب", "Room code: play any time": "كود أوضة: العب في أي وقت", "Play live": "العب لايف", "Two phones, one tower. You see each other jump.": "موبايلين وبرج واحد، وبتشوفوا بعض.", "Create a room": "اعمل أوضة", "Join": "ادخل", "Not connected": "مفيش اتصال", "Try again": "حاول تاني", "The connection library did not load.": "مكتبة الاتصال محملتش.", "Opening room…": "بنفتح الأوضة…", "Cancel": "إلغاء", "Your room code": "كود أوضتك", "Waiting for your friend…": "مستنيين صاحبك…", "Send invite": "ابعت دعوة", "Could not open the room. Check your internet.": "مقدرناش نفتح الأوضة. اتأكد من النت.", "No room with that code. Ask your friend to keep the room open.": "مفيش أوضة بالكود ده. قول لصاحبك يسيبها مفتوحة.", "Could not connect. Check your internet.": "مقدرناش نتصل. اتأكد من النت.", "The two phones could not reach each other. Try the same Wi-Fi.": "الموبايلين معرفوش يوصلوا لبعض. جربوا على نفس الواي فاي.", "Lost your friend. Check both phones are online and the game is on screen.": "صاحبك فصل. اتأكدوا من النت وإن اللعبة مفتوحة.", "Your friend left the room.": "صاحبك خرج من الأوضة.", "Press start when you are both ready.": "دوس ابدأ لما تكونوا جاهزين.", "Waiting for your friend to press start…": "مستنيين صاحبك يدوس ابدأ…", "Start": "ابدأ", "Leave": "خروج", "Your friend is still jumping…": "صاحبك لسه بينط…", "You win!": "كسبت!", "A tie!": "تعادل!", "Rematch": "ماتش تاني", "Your friend can start a rematch.": "صاحبك يقدر يبدأ ماتش تاني.", "World top 20": "أحسن 20 في العالم", "Loading…": "بيحمّل…", "No scores yet. Press Play to be first!": "لسه مفيش نتايج. العب وكن الأول!", "Could not load the leaderboard. Check your internet.": "مقدرناش نحمل الترتيب. اتأكد من النت.", "Your best floor, and friends you play live.": "أعلى دور وصلتله، وصحابك اللي لعبت معاهم لايف.", "Copy the text below": "انسخ الكلام اللي تحت", "Copied! Paste it to a friend": "اتنسخ! ابعته لصاحبك", "★ finish · ★ no hits · ★ half the coins": "★ خلصت · ★ من غير خبطة · ★ نص العملات", "Clear sky": "الجو صافي", "Khamaseen wind": "رياح الخماسين", "Rain: slippery!": "مطر: الأرض بتزحلق!", "Fog": "شبورة", "Snow: floaty jumps": "تلج: النط تقيل", "Cairo at dusk": "القاهرة وقت المغرب", "Giza desert": "صحرا الجيزة", "Alexandria sea": "بحر إسكندرية", "Above the clouds": "فوق السحاب", "Night on the Nile": "ليل على النيل", "Outer space": "الفضا", "The House": "البيت", "The Metro": "المترو", "The Mall": "المول", "The Mulid": "المولد", "Back outside!": "رجعنا بره!", "Balloon: tap it to let go": "البالونة: دوس عليها عشان تسيبها", "Parachute open: steer to a ledge": "الباراشوت مفتوح: وجّه نفسك لمنصة", "Parachute ready": "الباراشوت جاهز", "Blue eye: one rescue": "الخرزة الزرقا: إنقاذ مرة", "Super jump ready: 3 taps": "السوبر نطة جاهزة: 3 دوسات", "Slide your finger to continue": "حرك صباعك عشان تكمل", "Slide your finger to move": "حرك صباعك عشان تتحرك", "Swipe faster = jump higher": "اسحب أسرع = نط أعلى", "2 taps: double jump": "دوستين: نطة مزدوجة", "3 taps: super jump": "3 دوسات: سوبر نطة", "Shoo!": "هش!"};
 const AR_RULES=[
+[/^(\d+) m to go$/,'فاضل {1} متر'],
 [/^(\d+) m$/,'{1} متر'],[/^(.*): (\d+) m$/,'{t1}: {2} متر'],[/^\+(\d+) (.*)$/,'+{1} {t2}'],
 [/^Best (\d+)$/,'الأعلى {1}'],[/^Name: (.*)$/,'الاسم: {t1}'],[/^(\d+) of (\d+)$/,'{1} من {2}'],
 [/^Keep going from floor (\d+) for (\d+) coins\.$/,'كمّل من الدور {1} بـ {2} عملة.'],[/^You have (\d+)\.$/,'معاك {1}.'],
@@ -219,6 +220,7 @@ function gen(){
       if(f>6&&u<.05)p.type='spring';else if(f>10&&u<.13)p.type='ice';
       else if(f>15&&u<.18+.12*d&&prev.type!=='vanish'){p.type='vanish';p.ph=ph}}
     g.plats.push(p);
+    if(!rest&&!g.vs&&g.mode==='inf'&&f>=(g.keyAt||(g.keyAt=15))){g.keyAt=f+45;g.items.push({p,type:'key'});continue}
     if(!rest&&f>5&&!p.v&&g.n()<.07)g.items.push({p,type:'npc',look:[g.n()*6|0,g.n()*6|0,1+g.n()*5|0],ph:g.n()*6});
     if(!rest){const k=r();
       if(k<.035)g.items.push({p,type:'spring'});else if(k<.047)g.items.push({p,type:'rocket'});
@@ -340,7 +342,9 @@ function update(dt){
     if(Math.abs(p.x-ix)<24&&Math.abs(p.y-14-iy)<30){
       if(g.balloon>0&&(it.type==='spring'||it.type==='rocket'||it.type==='balloon'))continue;
       it.done=true;
-      if(it.type==='key'&&!g.realm){g.realm={to:g.floor+50,t:0,kind:(save.realmN||0)%REALMS.length};save.realmN=(save.realmN||0)+1;store();g.boss=null;g.shoes=[];toon('win')}
+      if(it.type==='key'&&!g.realm){const n=save.realmN||0,to=g.vs?n%REALMS.length:WORLDS[n%WORLDS.length];save.realmN=n+1;store();g.boss=null;g.shoes=[];toon('win');
+        if(typeof to==='string'){runStart(to);return}
+        g.realm={to:g.floor+50,t:0,kind:to}}
       if(it.type==='balloon'){g.balloon=10*GAP;g.rocket=0;g.stun=0;g.open=false;toon('boost')}
       if(it.type==='mult'){g.mult=it.k;g.multT=10;toon('combo')}
       if(it.type==='coin'){g.got++;tally('coins',g.mult);g.coins+=g.mult;g.score+=5*g.mult;beep(900,.07,'square',1300)}
@@ -499,7 +503,7 @@ function gift(){
 }
 function menu(){state='menu';g=null;R=null;pb.hidden=true;paintTheme();
   show(`<h1 dir="ltr">NATTA!</h1><p>Jump the city. Don't look down.</p><canvas id="pv" width="160" height="165" style="width:112px;height:116px;margin:auto;flex:none"></canvas><p>Coins ${save.coins} · Best ${save.best}</p>`,
-  [['Play','go',()=>begin(()=>start('inf',0))],['Run: alley and rooftops','alt',()=>begin(runMenu)],['Multiplayer','alt',()=>begin(()=>playOnline())],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Shop','',()=>dress()],['Achievements','wide',achievements]]);
+  [['Play','go',()=>begin(()=>start('inf',0))],['Multiplayer','alt',()=>begin(()=>playOnline())],['How to play','',()=>tutorial(0,menu)],['Name: '+(save.name||'Guest'),'',()=>askName(menu)],['Scores','',()=>showScores()],['Shop','',()=>dress()],['Achievements','wide',achievements]]);
   corner('gear','Settings',GEAR,settings);if(save.giftDay!==dayKey(0))corner('gift','Daily gift',PRESENT,gift);
   ui.firstChild.classList.add('main');
   preview();
@@ -592,23 +596,23 @@ function festive(t){
 /* ---------- running worlds: sideways, tap to jump, swipe down to slide ---------- */
 const RUNS={hara:'The Alley',roofs:'The Rooftops'},FLOORY=500,RX=80,RG=1900,JUMP=-690;
 let R=null;
-function runMenu(){state='menu';R=null;g=null;pb.hidden=true;const b=save.run||{};
-  show('<h2>Run</h2><p>Tap to jump, tap again in the air. Swipe down to slide.</p>',[['The Alley','go',()=>runStart('hara')],['The Rooftops','alt',()=>runStart('roofs')],['Back','',menu]]);
-  const p=document.createElement('p');p.textContent=`${tr('The Alley')}: ${b.hara||0} m · ${tr('The Rooftops')}: ${b.roofs||0} m`;ui.firstChild.append(p);}
+const WORLDS=['hara',0,'roofs',1,2,3],GOAL=150;
+/* the tower waits in g while the runner plays; nothing of it moves */
 function runStart(world){
-  R={world,t:0,dist:0,speed:230,y:FLOORY,vy:0,jumps:0,slide:0,coins:0,obs:[],money:[],gaps:[],next:W+120,bits:[],bubble:say('start'),bt:1.5,started:false};
-  g=null;state='run';ui.hidden=true;pb.hidden=false;
+  drag=null;keys={l:0,r:0};
+  R={world,t:0,wait:.7,dist:0,speed:230,y:FLOORY,vy:0,jumps:0,slide:0,coins:0,obs:[],money:[],gaps:[],next:W+120,bubble:'',bt:0,started:false};
+  state='run';ui.hidden=true;pb.hidden=false;
 }
-function runJump(){if(state!=='run')return;R.started=true;if(R.jumps>=2)return;R.jumps++;R.slide=0;R.vy=R.jumps===1?JUMP:JUMP*.85;beep(R.jumps===1?340:520,.08,'square',700)}
+function runJump(){if(state!=='run'||R.wait>0)return;R.started=true;if(R.jumps>=2)return;R.jumps++;R.slide=0;R.vy=R.jumps===1?JUMP:JUMP*.85;beep(R.jumps===1?340:520,.08,'square',700)}
 function runSlide(){if(state!=='run'||!R.started)return;if(R.y<FLOORY)R.vy=Math.max(R.vy,900);R.slide=.65;beep(200,.1,'sine',120)}
 /* every piece is spaced by how far the runner travels in a jump, so there is always a way through */
 function runGen(){
   while(R.next<W+200){
-    const a=R.next,hard=Math.min(1,R.dist/900),k=Math.random();let w=0;
-    if(R.world==='roofs'&&k<.3&&R.dist>40){w=60+Math.random()*(R.speed*.3);R.gaps.push({x:a,w})}
-    else if(k<.45||R.dist<60){w=34;R.obs.push({x:a,w,h:30,type:R.world==='hara'?(Math.random()<.5?'cat':'crate'):'dish'})}
-    else if(k<.62&&R.dist>120){w=54;R.obs.push({x:a,w,h:62,type:R.world==='hara'?'tuk':'tank'})}
-    else if(k<.8&&R.dist>80){w=60;R.obs.push({x:a,w,h:0,type:'line'})}
+    const a=R.next,hard=Math.min(1,g.floor/300),k=Math.random();let w=0;
+    if(R.world==='roofs'&&k<.3&&R.dist>20){w=60+Math.random()*(R.speed*.3);R.gaps.push({x:a,w})}
+    else if(k<.45||R.dist<25){w=34;R.obs.push({x:a,w,h:30,type:R.world==='hara'?(Math.random()<.5?'cat':'crate'):'dish'})}
+    else if(k<.62&&R.dist>60){w=54;R.obs.push({x:a,w,h:62,type:R.world==='hara'?'tuk':'tank'})}
+    else if(k<.8&&R.dist>40){w=60;R.obs.push({x:a,w,h:0,type:'line'})}
     else{w=44;R.obs.push({x:a,w,h:40,type:R.world==='hara'?'cart':'coop'})}
     const free=R.speed*(1.05-.3*hard)+Math.random()*120;
     if(Math.random()<.65)for(let i=0;i<4;i++)R.money.push({x:a+w+free*.3+i*26,y:FLOORY-24-Math.sin(i/3*Math.PI)*(Math.random()<.5?60:0)});
@@ -616,10 +620,10 @@ function runGen(){
   }
 }
 function runUpdate(dt){
-  if(!R.started)return;
+  R.wait-=dt;if(!R.started)return;
   R.t+=dt;R.bt-=dt;R.slide-=dt;
-  R.speed=Math.min(430,230+R.dist*.22);const dx=R.speed*dt,before=R.dist|0;R.dist+=dx/30;
-  if((R.dist|0)>before&&(R.dist|0)%200===0){R.bubble=say('combo');R.bt=1.5}
+  R.speed=Math.min(400,230+g.floor*.4+R.dist*.3);const dx=R.speed*dt,before=R.dist|0;R.dist+=dx/30;
+  if(R.dist>=GOAL)return runEnd(true);
   R.next-=dx;for(const list of[R.obs,R.money,R.gaps])for(const o of list)o.x-=dx;
   runGen();
   R.vy+=RG*dt;const was=R.y;R.y+=R.vy*dt;
@@ -635,12 +639,14 @@ function runUpdate(dt){
   for(const c of R.money)if(!c.done&&Math.abs(c.x-RX)<20&&c.y>top-14&&c.y<R.y+8){c.done=true;R.coins++;beep(900,.06,'square',1300)}
   R.obs=R.obs.filter(o=>o.x+o.w>-20);R.gaps=R.gaps.filter(o=>o.x+o.w>-20);R.money=R.money.filter(c=>!c.done&&c.x>-20);
 }
-function runEnd(){
-  state='over';pb.hidden=true;buzz(90);
-  const m=R.dist|0,w=R.world;save.run=save.run||{};const best=m>(save.run[w]||0);if(best)save.run[w]=m;save.coins+=R.coins;store();
-  const phrase=say('fall');
-  show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${best?'New best!':R.y>FLOORY?'You fell!':'You crashed!'}</h2><p>${tr(RUNS[w])}: ${m} m · +${R.coins} ${tr('coins')}</p>`,
-    [['Play again','go',()=>runStart(w)],['Share my score','',e=>copy(isAr()?`جريت ${m} متر في ${tr(RUNS[w])} في Natta، وريني شطارتك! ${LINK}`:`I ran ${m} m in ${RUNS[w]} in Natta. Beat that! ${LINK}`,e.target)],['Back','',runMenu],['Menu','',menu]]);
+function runEnd(made){
+  const c=R.coins+(made?20:0);R=null;g.coins+=c;g.score+=c*5;tally('coins',c);
+  const f=g.floor;let q=g.plats.find(o=>o.f===f);
+  if(!q){q={f,y:-f*GAP};g.plats.unshift(q)}
+  Object.assign(q,{x:0,w:W,type:'base',v:0,gone:undefined});g.last=f;
+  g.items=g.items.filter(i=>i.p!==q);g.falls=[];g.shoes=[];g.boss=null;g.rain=[];g.event=null;
+  Object.assign(g.p,{x:W/2,y:q.y,vx:0,vy:0});Object.assign(g,{cam:q.y-H*.65,stun:0,dive:null,open:false,balloon:0,rocket:0,combo:0,comboT:0,fallIn:3,started:false,again:true});
+  g.back=2.5;state='play';if(made)toon('win');else{buzz(90);say('hit')}
 }
 function runScene(){
   const hara=R.world==='hara',d=R.dist*30,at=(k,n)=>-((d*k)%n);
@@ -689,10 +695,10 @@ function runDraw(){
   drawPet(x,save.pet|0,RX-34,R.y-(air?0:Math.abs(Math.sin(R.t*9))*8),1,R.t);
   if(xmas())festive(R.t);
   x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=4;x.textAlign='left';x.fillStyle='#fff4dc';x.font="24px 'Lilita One',sans-serif";
-  x.fillText((R.dist|0)+' m',12,52);x.font="15px 'Lilita One',sans-serif";x.fillText(tr('Coins')+' '+R.coins,12,74);
+  x.fillText(Math.ceil(GOAL-R.dist)+' m to go',12,52);x.font="15px 'Lilita One',sans-serif";x.fillText(tr('Coins')+' '+R.coins,12,74);
   x.textAlign='center';
   if(R.bt>0){x.fillStyle='#ffc53d';x.font="bold 24px 'Nunito',sans-serif";x.fillText(R.bubble,W/2,120)}
-  if(!R.started){x.fillStyle='#fff4dc';x.font="22px 'Lilita One',sans-serif";x.fillText('Tap to start and jump',W/2,190);x.fillText('Swipe down to slide',W/2,224)}
+  if(!R.started){x.fillStyle='#fff4dc';x.font="32px 'Lilita One',sans-serif";x.fillText(RUNS[R.world],W/2,140);x.font="22px 'Lilita One',sans-serif";x.fillText('Tap to start and jump',W/2,190);x.fillText('Swipe down to slide',W/2,224)}
   x.restore();
 }
 /* ---------- drawing ---------- */
@@ -918,7 +924,7 @@ function water(){
   }
 }
 function draw(){
-  if(R&&!g)return runDraw();
+  if(R)return runDraw();
   const s=cv.width/W,oy=(cv.height-H*s)/2;
   x.setTransform(1,0,0,1,0,0);x.fillStyle='#1d1840';x.fillRect(0,0,cv.width,cv.height);
   x.setTransform(s,0,0,s,0,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
