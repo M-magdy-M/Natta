@@ -40,6 +40,8 @@ const W=360,H=640,G=1600,GAP=90,LEVELS=30;
 const cv=document.getElementById('c'),x=cv.getContext('2d'),ui=document.getElementById('ui'),pb=document.getElementById('pause');
 let save={unlocked:1,best:0,coins:0,own:['hat0','face0','shirt0'],hat:0,face:0,shirt:0,trail:0,mute:false,ach:{},tally:{}};
 try{Object.assign(save,JSON.parse(localStorage.getItem('natta')||'{}'))}catch(e){}
+/* music used to follow the sound switch too: keep it off for those who had sound off */
+if(save.mute&&save.noMusic===undefined)save.noMusic=true;
 const store=()=>{try{localStorage.setItem('natta',JSON.stringify(save))}catch(e){}};
 /* characters: everyone shares the body, the head is what differs */
 const CHARS=[['Boy',0,'#f0b887'],['Girl',0,'#f0b887'],['Hijab',0,'#f0b887'],['Bunny',30,'#f4f1f6'],['Cat',40,'#f0a04a'],['Dog',60,'#d9a066'],
@@ -124,10 +126,19 @@ function drum(t,kind){
     const n=AC.createBufferSource(),f=AC.createBiquadFilter();n.buffer=noise;f.type='bandpass';f.frequency.value=kind==='T'?3200:1800;f.Q.value=2;gn.gain.setValueAtTime(kind==='T'?.14:.06,t);gn.gain.exponentialRampToValueAtTime(.001,t+.07);n.connect(f).connect(gn);n.start(t)}
 }
 const bpm=f=>Math.min(160,96+f*.45);
+/* every world has its own drum line and its own little tune (scale steps, '.' is a rest); all made up here */
+const GROOVES={tower:['DT.TD.Tk','0.2.4.2.3.1.0...'],hara:['D.TkD.Tk','4.45.4.2.21.0...'],roofs:['D..TD.T.','0...4...3...1...'],
+  street:['DDTkDDTk','0.0.1.0.3.3.1...'],boss:['D.DTD.DT','0..1..0.4..3....'],race:['DkTkDkTk','0245754202457...'],
+  0:['D...T...','2...4...3...0...'],1:['D.k.T.kk','0..0..3.0..0..2.'],2:['D.T.D.T.','4.2.5.4.6.4.2...'],3:['DTkTDTkk','0.4.2.5.4.6.4.2.']};
+const NOTES=[294,311,370,392,440,466,523,587]; /* a hijaz-like scale */
+const place=()=>state==='run'?R.world:state==='fight'?'boss':state==='race'?'race':state==='street'?'street':g.realm?g.realm.kind:'tower';
 function music(){
-  const running=state==='run'&&R.started||state==='fight'&&F.started||state==='race'||state==='street';if(!AC||!(running||state==='play'&&g.started)||save.mute||save.noMusic)return;
+  const running=state==='run'&&R.started||state==='fight'&&F.started||state==='race'||state==='street';if(!AC||!(running||state==='play'&&g.started)||save.noMusic)return;
   const t=AC.currentTime;if(nextBeat<t){nextBeat=t+.05;step=0}
-  while(nextBeat<t+.15){const k='DT.TD.Tk'[step++%8];if(k!=='.')drum(nextBeat,k);nextBeat+=30/bpm(state==='fight'?110:state==='race'?150:state==='street'?140:running?R.dist/10:g.floor)}
+  const[beat,tune]=GROOVES[place()]||GROOVES.tower;
+  while(nextBeat<t+.15){const k=beat[step%8],n=tune[step%tune.length];step++;if(k!=='.')drum(nextBeat,k);
+    if(n!=='.')tone(nextBeat-t,.13,[NOTES[+n],NOTES[+n]],'triangle',.035);
+    nextBeat+=30/bpm(state==='fight'?110:state==='race'?150:state==='street'?140:running?R.dist/10:g.floor)}
 }
 /* ---------- tutorial ---------- */
 const LESSONS=[['👆↔️','Slide to move','Slide your finger anywhere. Swipe faster to jump higher and skip floors.'],
@@ -244,7 +255,7 @@ const phase=q=>(g.t+q.ph)%VANISH,off=q=>q.type==='vanish'&&phase(q)>SOLID;
 function update(dt){
   const p=g.p,d=keys.r-keys.l;
   if(!g.started){if(d||drag){g.started=true;p.vy=-620;say('start')}else return}
-  g.t+=dt;p.sq=(p.sq||0)-dt;
+  g.t+=dt;p.sq=(p.sq||0)-dt;g.comboPop=(g.comboPop||0)-dt;
   if(g.stun>0&&!g.dive&&p.y>=g.trip+GAP){g.stun=0;p.vy=-430;if(drag)drag.to=p.x}
   let target=d*330,ease=d?5:7;
   if(drag){target=Math.max(-480,Math.min(480,(drag.to-p.x)*14));ease=22}
@@ -337,7 +348,7 @@ function update(dt){
       if(!it.seen&&!it.bit&&g.floor>it.p.f){it.seen=true;tally('cats')}
       if(it.cool<=0&&it.p.gone===undefined&&g.rocket<=0&&g.balloon<=0&&Math.abs(p.x-cx)<17&&p.y>it.p.y-22&&p.y<it.p.y+6){
         it.cool=1;it.bit=true;g.hits++;
-        if(g.shield){g.shield=false;say('shield')}else{p.vx=p.x<cx?-520:520;p.vy=-330;g.stun=1;g.trip=p.y;g.combo=0;g.dive=g.plats.filter(q=>q.f<=Math.max(0,it.p.f-5)&&q.gone===undefined&&q.type!=='vanish').pop();if(drag)drag.to=p.x;say('cat');buzz(90)}
+        if(g.shield){g.shield=false;say('shield')}else{p.vx=p.x<cx?-520:520;p.vy=-330;g.stun=1;g.trip=p.y;g.combo=0;g.why={k:'cat',t:g.t};g.dive=g.plats.filter(q=>q.f<=Math.max(0,it.p.f-5)&&q.gone===undefined&&q.type!=='vanish').pop();if(drag)drag.to=p.x;say('cat');buzz(90)}
       }
       continue;
     }
@@ -414,7 +425,7 @@ function coin(a,b){
 function knock(){
   if(g.dive)return;
   const p=g.p;g.hits++;
-  if(g.shield){g.shield=false;say('shield')}else{g.stun=1;g.trip=p.y;p.vy=120;g.combo=0;say('hit');buzz(90)}
+  if(g.shield){g.shield=false;say('shield')}else{g.why={k:g.boss?'neighbour':'hit',t:g.t};g.stun=1;g.trip=p.y;p.vy=120;g.combo=0;say('hit');buzz(90)}
 }
 /* every 50 floors an angry neighbour throws slippers for a few seconds */
 function neighbour(dt){
@@ -444,7 +455,7 @@ const CALM=matchMedia('(prefers-reduced-motion:reduce)');
 function land(q){
   const p=g.p,speed=p.m||0;
   const jumped=q.f-(g.last||0);g.last=q.f;
-  if(jumped>=2){g.combo+=jumped;g.comboT=2.5;const gain=jumped*g.combo*g.mult;g.score+=gain;
+  if(jumped>=2){g.combo+=jumped;g.comboT=2.5;g.comboPop=.25;if(g.combo>=4)beep(520*Math.pow(2,Math.min(24,g.combo)/12),.14,'triangle');const gain=jumped*g.combo*g.mult;g.score+=gain;
     g.pops.push({x:Math.max(30,Math.min(W-30,p.x)),y:q.y-44,t:.8,text:'+'+gain,size:Math.min(30,15+g.combo)});
     for(let i=0;i<Math.min(24,jumped*5);i++)bit(p.x,q.y,['#ffc53d','#ff6b57','#4fd1b0','#fff4dc'][i%4]);
     if(g.combo>=10&&!CALM.matches)g.shake=.18;if(g.combo>=6&&g.combo>=(g.nextCheer||6)){say('combo');g.nextCheer=g.combo+8}}
@@ -461,8 +472,8 @@ const REVIVE=50;
 /* one paid "second chance" per run, in solo endless mode only */
 function offer(){
   state='over';pb.hidden=true;drag=null;g.offered=true;
-  show(`<h2>Second chance?</h2><p>Keep going from floor ${g.floor} for ${REVIVE} coins.</p><p>You have ${save.coins+g.coins}.</p>`,
-    [['Continue','go',revive],['No thanks','',()=>end(false)]]);
+  show(`<h2>Second chance?</h2>${lossLines(save.bestFloor||0)}<p>Keep going from floor ${g.floor} for ${REVIVE} coins.</p><p>You have ${save.coins+g.coins}.</p>`,
+    [['Continue','go',revive],['Play again','alt',()=>{end(false);start('inf',0)}],['No thanks','',()=>end(false)]]);
 }
 /* a safe floor at f, with a ledge on every floor above it: old ones are dropped once off screen, so put them back */
 function standOn(f){
@@ -477,15 +488,24 @@ function revive(){
   resume();
 }
 function resume(){
+  g.why=null;
   const p=g.p,q=standOn(g.floor);
   g.items=g.items.filter(i=>i.p!==q);g.falls=[];g.shoes=[];g.boss=null;g.bits=[];g.rain=[];g.event=null;
   Object.assign(p,{x:W/2,y:q.y,vx:0,vy:0});Object.assign(g,{cam:q.y-H*.65,stun:0,dive:null,open:false,combo:0,comboT:0,fallIn:3,started:false,again:true});
   state='play';ui.hidden=true;pb.hidden=false;
 }
+const WHY={fall:['You missed the ledge','فاتتك السلمة'],hit:['A hit knocked you down','خبطة وقعتك'],neighbour:["The neighbour's throw got you",'رمية الجار جابتك الأرض'],cat:['A cat tripped you','قطة كعبلتك'],bigboss:['The Big Boss beat you','الزعيم الكبير غلبك']};
+/* what brought you down (a knock only counts if it was just now) and how your best compares */
+function lossLines(best){
+  const ar=isAr()?1:0,w=g.why&&(g.why.k==='bigboss'||g.t-g.why.t<4)?g.why.k:'fall',d=best-g.floor;
+  const far=!best?'':d>0?(ar?`فاضلك ${d} دور على رقمك (${best})`:`${d} floors short of your best (${best})`):d<0?(ar?`عديت رقمك القديم بـ ${-d} دور!`:`${-d} floors past your old best!`):(ar?'وصلت لرقمك بالظبط!':'You tied your best!');
+  return `<p><b>${WHY[w][ar]}</b></p>${far?`<p style="color:var(--gold)">${far}</p>`:''}`;
+}
 function end(win){
   if(g.practice){state='over';pb.hidden=true;drag=null;const kind=g.realm.kind;return show('<h2>You fell!</h2>',[['Play again','go',()=>realmOnly(kind)],['Worlds','',worlds],['Menu','',menu]])}
   if(!win&&!g.vs&&g.mode==='inf'&&!g.offered&&save.coins+g.coins>=REVIVE)return offer();
   state='over';pb.hidden=true;drag=null;g.banked=true;
+  const lost=win||g.mode!=='inf'?'':lossLines(save.bestFloor||0);
   if(g.vs){save.coins+=g.coins;save.bestFloor=Math.max(save.bestFloor||0,g.floor);store();say('fall');return g.vs.done(g.floor,g.score)}
   save.coins+=g.coins+(win?10:0);
   if(win){save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,g.level+1));}
@@ -497,7 +517,7 @@ function end(win){
   const floor=g.floor,starRow=win?`<p style="font-size:40px;color:var(--gold)">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</p><p>★ finish · ★ no hits · ★ half the coins</p>`:'';
   const L=g.level,m=g.mode;
   const phrase=say(win?'win':'fall');
-  show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${win?'Level '+L+' cleared!':newBest?'New best!':'You fell!'}</h2>${starRow}
+  show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${win?'Level '+L+' cleared!':newBest?'New best!':'You fell!'}</h2>${starRow}${lost}
   <p>Floor ${g.floor}${m==='level'?' of '+g.goal:''} · Score ${g.score} · +${g.coins+(win?10:0)} coins</p>`,
   [[win&&L<LEVELS?'Next level':'Play again','go',()=>start(m,win&&L<LEVELS?L+1:L)],['Share my score','',e=>share(floor,e.target)],...(win?[['Shop','alt',()=>dress()]]:[]),['Menu','',menu]]);
 }
@@ -804,7 +824,7 @@ function fightEnd(won){
   const{level,practice}=F;F=null;
   if(practice){state='over';pb.hidden=true;
     return show(`<h2>${won?'You beat the boss!':'The boss won!'}</h2>`,[['Play again','go',()=>fightStart(1,true)],['Menu','',menu]])}
-  if(!won){state='play';return end(false)}
+  if(!won){state='play';g.why={k:'bigboss',t:g.t};return end(false)}
   const c=100*level;g.coins+=c;g.score+=c*10;tally('coins',c);backToTower();
   g.bubble={text:'+'+c,t:2};
 }
@@ -1416,7 +1436,12 @@ function draw(){
   x.font="15px 'Lilita One',sans-serif";x.fillText('Score '+g.score+'   Coins '+g.coins,12,48);
   x.fillStyle='#ffc53d';let row=68;
   for(const t of[g.realm&&!g.practice&&REALMS[g.realm.kind]+': '+Math.max(0,g.realm.to-g.floor)+' floors left',g.balloon>0&&'Balloon: tap it to let go',g.multT>0&&'x'+g.mult+' points and coins: '+Math.ceil(g.multT)+'s',g.chute&&(g.open?'Parachute open: steer to a ledge':'Parachute ready'),g.charm&&'Blue eye: one rescue',g.magnet>0&&'Magnet '+Math.ceil(g.magnet)+'s',g.started&&g.superCd<=0&&'Super jump ready: 3 taps'])if(t){x.fillText(t,12,row);row+=19}
-  if(g.combo>=4){x.textAlign='center';x.fillStyle='#ffc53d';x.font="30px 'Lilita One',sans-serif";x.fillText((g.combo>=20?'YA SALAM! ':g.combo>=10?'GAMED! ':'COMBO ')+'x'+g.combo,W/2,100)}
+  if(g.combo>=4){const c=g.combo,[word,col]=c>=30?['أسطورة!','#ff4d8d']:c>=20?['يا سلااام!','#ff6b57']:c>=14?['عاش يا وحش!','#ffa53d']:c>=8?['جامد!','#ffc53d']:['حلو!','#fff4dc'];
+    const k=1+(CALM.matches?0:Math.max(0,g.comboPop||0)*1.4);
+    x.save();x.translate(W/2,104);x.scale(k,k);x.textAlign='center';x.lineWidth=5;x.strokeStyle='#140f2e';
+    x.font="34px 'Lilita One',sans-serif";x.strokeText('x'+c,0,0);x.fillStyle=col;x.fillText('x'+c,0,0);
+    x.font="bold 20px 'Nunito',sans-serif";x.strokeText(word,0,26);x.fillText(word,0,26);x.restore();
+    rr(x,W/2-42,137,84,7,3,'#140f2e');rr(x,W/2-40,139,Math.max(2,80*Math.max(0,g.comboT)/2.5),3,1,col)}
   if((g.realm&&g.realm.t<2.5)||g.back>0){x.textAlign='center';x.fillStyle='#fff4dc';x.font="30px 'Lilita One',sans-serif";x.fillText(g.realm?REALMS[g.realm.kind]:'Back outside!',W/2,210)}
   if(g.toast&&g.toast.t>0){x.textAlign='center';x.font="18px 'Lilita One',sans-serif";const w=x.measureText(g.toast.text).width+44;
     rr(x,(W-w)/2,H-92,w,34,17,'#2b2459');x.fillStyle='#ffc53d';x.fillText('★ '+g.toast.text,W/2,H-69)}
