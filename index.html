@@ -244,7 +244,7 @@ const phase=q=>(g.t+q.ph)%VANISH,off=q=>q.type==='vanish'&&phase(q)>SOLID;
 function update(dt){
   const p=g.p,d=keys.r-keys.l;
   if(!g.started){if(d||drag){g.started=true;p.vy=-620;say('start')}else return}
-  g.t+=dt;
+  g.t+=dt;p.sq=(p.sq||0)-dt;
   if(g.stun>0&&!g.dive&&p.y>=g.trip+GAP){g.stun=0;p.vy=-430;if(drag)drag.to=p.x}
   let target=d*330,ease=d?5:7;
   if(drag){target=Math.max(-480,Math.min(480,(drag.to-p.x)*14));ease=22}
@@ -254,13 +254,15 @@ function update(dt){
   g.wxT-=dt;g.superCd-=dt;
   if(wx===2)ease*=.4;
   if(g.slip)ease*=.22;
+  if(g.carry>0){g.carry-=dt;ease=Math.min(ease,1.5)}
   p.vx+=(target-p.vx)*Math.min(1,dt*ease);
   if(wx===1&&g.rocket<=0)p.x+=(Math.sin(g.t*.5)>0?55:-55)*dt;
   if(Math.abs(p.vx)>25)p.face=Math.sign(p.vx);
-  p.m=Math.max(Math.min(1,Math.abs(p.vx)/330),(p.m||0)-dt*1.2);
+  p.m=Math.max(Math.min(1,Math.abs(p.vx)/330),(p.m||0)-dt*.8);
   p.x+=p.vx*dt;
   if(p.x<12||p.x>W-12){const side=p.x<12?1:-1,fast=Math.abs(p.vx);
-    p.x=side>0?12:W-12;p.vx=side*fast*.9;
+    p.x=side>0?12:W-12;p.vx=side*fast*.95;
+    if(fast>220&&g.stun<=0){g.carry=.3;p.m=Math.max(p.m,Math.min(1,fast/330))}
     /* wall kick: hit a wall fast on the way up, once per jump */
     if(fast>220&&p.vy<0&&!g.walled&&g.stun<=0&&g.rocket<=0&&g.balloon<=0&&!g.open){g.walled=true;p.vy=Math.max(-1250,p.vy-280);
       beep(420,.12,'square',900);for(let i=0;i<10;i++)bit(p.x,p.y-14,'#fff4dc')}}
@@ -288,7 +290,7 @@ function update(dt){
   p.y+=p.vy*dt;
   if(p.vy>0&&g.stun<=0){
     for(const q of g.plats){
-      if(q.gone!==undefined||off(q)||py>q.y||p.y<q.y||p.x<q.x-9||p.x>q.x+q.w+9)continue;
+      if(q.gone!==undefined||off(q)||py>q.y||p.y<q.y||p.x<q.x-12||p.x>q.x+q.w+12)continue;
       p.y=q.y;land(q);break;
     }
   }
@@ -447,6 +449,8 @@ function land(q){
     for(let i=0;i<Math.min(24,jumped*5);i++)bit(p.x,q.y,['#ffc53d','#ff6b57','#4fd1b0','#fff4dc'][i%4]);
     if(g.combo>=10&&!CALM.matches)g.shake=.18;if(g.combo>=6&&g.combo>=(g.nextCheer||6)){say('combo');g.nextCheer=g.combo+8}}
   p.vy=-(720+230*speed*speed);
+  p.sq=.16;for(const k of[-1,1])for(let i=0;i<3;i++)g.bits.push({x:p.x+k*(6+i*4),y:q.y-2,vx:k*(40+Math.random()*60),vy:-20-Math.random()*40,life:.28,c:'rgba(255,244,220,.75)'});
+  if((jumped>=3||q.type==='spring')&&!CALM.matches)g.shake=Math.max(g.shake,.09);
   g.air=false;g.walled=false;g.slip=q.type==='ice';
   if(q.type==='spring'){p.vy=-1150;beep(300,.18,'triangle',900)}
   if(g.open){g.open=false;g.chute=false}
@@ -627,7 +631,7 @@ function runStart(world){
   R={world,t:0,wait:.7,dist:0,speed:230,y:FLOORY,vy:0,jumps:0,slide:0,coins:0,obs:[],money:[],gaps:[],next:W+120,bubble:'',bt:0,started:false};
   state='run';ui.hidden=true;pb.hidden=false;
 }
-function runJump(){if(state!=='run'||R.wait>0)return;R.started=true;if(R.jumps>=2)return;R.jumps++;R.slide=0;R.vy=R.jumps===1?JUMP:JUMP*.85;beep(R.jumps===1?340:520,.08,'square',700)}
+function runJump(){if(state!=='run'||R.wait>0)return;R.started=true;if(R.jumps>=2){R.buf=.12;return}R.buf=0;R.jumps++;R.slide=0;R.vy=R.jumps===1?JUMP:JUMP*.85;beep(R.jumps===1?340:520,.08,'square',700)}
 function runSlide(){if(state!=='run'||!R.started)return;if(R.y<FLOORY)R.vy=Math.max(R.vy,900);R.slide=.65;beep(200,.1,'sine',120)}
 /* every piece is spaced by how far the runner travels in a jump, so there is always a way through */
 function runGen(){
@@ -645,14 +649,14 @@ function runGen(){
 }
 function runUpdate(dt){
   R.wait-=dt;if(!R.started)return;
-  R.t+=dt;R.bt-=dt;R.slide-=dt;
+  R.t+=dt;R.bt-=dt;R.slide-=dt;R.buf-=dt;
   R.speed=Math.min(400,230+(g?g.floor:0)*.4+R.dist*.3);const dx=R.speed*dt,before=R.dist|0;R.dist+=dx/30;
   if(R.dist>=GOAL)return runEnd(true);
   R.next-=dx;for(const list of[R.obs,R.money,R.gaps])for(const o of list)o.x-=dx;
   runGen();
   R.vy+=RG*dt;const was=R.y;R.y+=R.vy*dt;
   const hole=R.gaps.some(o=>RX>o.x+6&&RX<o.x+o.w-6);
-  if(!hole&&was<=FLOORY+1&&R.y>=FLOORY){R.y=FLOORY;R.vy=0;R.jumps=0}
+  if(!hole&&was<=FLOORY+1&&R.y>=FLOORY){R.y=FLOORY;R.vy=0;R.jumps=0;if(R.buf>0)runJump()}
   if(R.y>FLOORY+110)return runEnd();
   const top=R.y-(R.slide>0?20:46);
   for(const o of R.obs){
@@ -1359,7 +1363,9 @@ function draw(){
   if(g.drop){const c=g.drop,cx=c.x+Math.sin(c.t*1.6)*28;canopy(cx,c.y-12,17);rr(x,cx-6,c.y+4,12,11,3,'#c98d4a')}
   if(g.open)canopy(p.x,p.y-70,30,p.y-18);
   else if(g.chute){rr(x,p.x-p.face*15-5,p.y-19,10,15,3,'#ff6b57')}
-  hero(x,p.x,p.y,p.face,g.started?p.vy:0);
+  /* squash on landing, stretch while moving fast */
+  {const sq=Math.max(0,p.sq||0)/.16,st2=g.started?Math.min(1,Math.abs(p.vy)/1300):0,kx=CALM.matches?1:1+sq*.24-st2*.07,ky=CALM.matches?1:1-sq*.22+st2*.1;
+    x.save();x.translate(p.x,p.y);x.scale(kx,ky);hero(x,0,0,p.face,g.started?p.vy:0);x.restore()}
   if(g.balloon>0)drawBalloon(x,p.x,p.y);
   if(g.pet){const m=g.buddy,tx=g.petFly?p.x:p.x-p.face*27,ty=g.petFly?p.y-64:p.y-Math.abs(Math.sin(g.t*6))*14;
     if(Math.abs(ty-m.y)>220){m.x=tx;m.y=ty}
