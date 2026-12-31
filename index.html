@@ -212,8 +212,39 @@ function start(mode,level,vs){
   const seed=vs?vs.seed:mode==='level'?level*977:Date.now()&0xffffff;
   g={mode,level,vs,r:rng(seed),n:rng(seed+101),m:rng(seed+202),q:rng(seed+303),pops:[],shake:0,walled:false,slip:false,bossN:0,ev:rng(seed+404),nextEv:30,event:null,rain:[],realm:null,back:0,balloon:0,mult:1,multT:0,got:0,pet:save.pet|0,petT:petWait(),petFly:false,buddy:{x:W/2-26,y:0},goal:mode==='level'?15+level*5:Infinity,
   p:{x:W/2,y:0,vx:0,vy:0,face:1},plats:[],items:[],falls:[],bits:[],cam:-H+110,floor:0,top:0,coins:0,score:0,combo:0,comboT:0,shield:false,magnet:0,charm:false,hits:0,seen:0,boss:null,shoes:[],nextBoss:50,record:vs?vs.line:save.bestFloor||0,recordName:vs?vs.name:'BEST',air:false,superCd:0,wx:0,wxT:0,chute:false,open:false,drop:null,dropIn:2,rocket:0,spring:0,stun:0,t:0,started:false,fallIn:3};
+  Object.assign(g,{boxAt:18,juiceAt:35,juice:0,boxes:0,bumps:0,bigJump:0});
+  if(soloRun())g.quests=[...QUESTS].sort(()=>Math.random()-.5).slice(0,3).map(([id,goal,en,ar])=>({id,goal,en,ar}));
   g.plats.push({f:0,x:0,w:W,y:0,type:'base',v:0});g.top=0;gen();
   state='play';ui.hidden=true;pb.hidden=false;
+}
+/* ---------- solo extras: three missions a run, a mystery box, sugarcane juice ---------- */
+const soloRun=()=>g.mode==='inf'&&!g.vs&&!g.practice,say2=(en,ar)=>isAr()?ar:en;
+const QUESTS=[['combo',10,'Reach a x10 combo','اعمل كومبو x10'],['coins',15,'Pick up 15 coins','لم 15 عملة'],['floor',60,'Reach floor 60','اوصل للدور 60'],
+  ['jump',4,'Jump 4 floors at once','انط 4 أدوار مرة واحدة'],['bump',2,'Bump into 2 people','اخبط في 2 من الناس'],['clean',40,'Reach floor 40 without a hit','اوصل للدور 40 من غير ولا خبطة'],['box',1,'Open a mystery box','افتح صندوق مفاجآت']],QUEST_PAY=20;
+const questNow=k=>({combo:g.combo,coins:g.got,floor:g.floor,jump:g.bigJump,bump:g.bumps,clean:g.hits?0:g.floor,box:g.boxes})[k]||0;
+function quests(){
+  for(const q of g.quests||[])if(!q.done&&questNow(q.id)>=q.goal){q.done=true;g.coins+=QUEST_PAY;g.toast={t:2.6,text:say2('Mission done  +','خلصت مهمة  +')+QUEST_PAY};toon('win')}
+}
+const questLines=()=>g.quests?`<p style="font-size:14px">${g.quests.map(q=>(q.done?'✅ ':'▫️ ')+say2(q.en,q.ar)).join('<br>')}</p>`:'';
+function extras(p){
+  if(!soloRun()||g.items.some(i=>i.p===p))return;
+  if(p.f>=g.boxAt){g.boxAt=p.f+25+(Math.random()*15|0);g.items.push({p,type:'box'})}
+  else if(p.f>=g.juiceAt){g.juiceAt=p.f+45+(Math.random()*25|0);g.items.push({p,type:'juice'})}
+}
+function openBox(){
+  g.boxes++;const r=Math.random();let en,ar;
+  if(r<.35){g.coins+=25;g.got+=1;tally('coins',25);en='25 coins';ar='25 عملة'}
+  else if(r<.52){g.shield=true;en='A shield';ar='درع'}
+  else if(r<.67){g.magnet=10;en='A magnet';ar='مغناطيس'}
+  else if(r<.82){g.mult=4;g.multT=10;en='x4 for 10 seconds';ar='x4 لمدة 10 ثواني'}
+  else if(r<.93){g.rocket=1.8;g.stun=0;en='A rocket';ar='صاروخ'}
+  else{g.coins+=1;en='Just one coin, hard luck';ar='عملة واحدة بس، حظك كده'}
+  g.toast={t:2.4,text:say2(en,ar)};toon('charm');
+}
+function questCard(){
+  if(!g.quests||g.floor>=4)return;
+  rr(x,30,128,W-60,104,14,'rgba(20,15,46,.86)');x.textAlign='center';x.fillStyle='#ffc53d';x.font="18px 'Lilita One',sans-serif";x.fillText(say2("This run's missions","مهمات الدور ده"),W/2,152);
+  x.fillStyle='#fff4dc';x.font="bold 14px 'Nunito',sans-serif";g.quests.forEach((q,i)=>x.fillText(say2(q.en,q.ar),W/2,176+i*20));
 }
 /* difficulty 0..1 */
 const diff=f=>g.mode==='level'?Math.min(1,(g.level-1)/(LEVELS-1)*.85+f/g.goal*.15):Math.min(1,f/250);
@@ -248,6 +279,7 @@ function gen(){
       if(u<.08){const k=g.m();if(free)g.items.push({p,type:'mult',k:k<.6?2:k<.9?4:8})}
       else if(u<.105&&free)g.items.push({p,type:'balloon'});
       else if(u<.117&&free&&f>8&&f<g.goal-10)g.items.push({p,type:'key'})}
+    if(!rest)extras(p);
   }
 }
 let keys={l:0,r:0},drag=null;
@@ -255,6 +287,7 @@ let keys={l:0,r:0},drag=null;
 const VANISH=3.4,SOLID=2.4;
 const phase=q=>(g.t+q.ph)%VANISH,off=q=>q.type==='vanish'&&phase(q)>SOLID;
 function update(dt){
+  if(g.quests&&g.started)quests();
   const p=g.p,d=keys.r-keys.l;
   if(!g.started){if(d||drag){g.started=true;p.vy=-620;say('start')}else return}
   g.t+=dt;p.sq=(p.sq||0)-dt;g.comboPop=(g.comboPop||0)-dt;
@@ -340,7 +373,7 @@ function update(dt){
       const n=npcAt(it);
       if(Math.abs(p.x-n.x)<22&&Math.abs(p.y-n.y)<34){
         const stomp=p.vy>0&&p.y<n.y-6;
-        it.ko={x:n.x,y:n.y,vx:p.x<n.x?120:-120,vy:stomp?150:-200,a:0};g.score+=20*g.mult;tally('bumps');say('npc');
+        it.ko={x:n.x,y:n.y,vx:p.x<n.x?120:-120,vy:stomp?150:-200,a:0};g.score+=20*g.mult;tally('bumps');g.bumps++;say('npc');
         if(stomp&&g.stun<=0&&!g.open){p.vy=-800;g.air=false}
       }
       continue;
@@ -367,6 +400,8 @@ function update(dt){
       if(it.type==='balloon'){g.balloon=10*GAP;g.rocket=0;g.stun=0;g.open=false;toon('boost')}
       if(it.type==='mult'){g.mult=it.k;g.multT=10;toon('combo')}
       if(it.type==='coin'){g.got++;tally('coins',g.mult);g.coins+=g.mult;g.score+=5*g.mult;beep(900,.07,'square',1300)}
+      if(it.type==='box')openBox();
+      if(it.type==='juice'){g.juice=5;g.toast={t:2.4,text:say2('Sugarcane juice: 5 big jumps','عصير قصب: 5 نطات جامدة')};toon('boost')}
       if(it.type==='shield'){g.shield=true;beep(500,.2,'sine',900)}
       if(it.type==='magnet'){g.magnet=8;say('magnet')}
       if(it.type==='charm'){g.charm=true;say('charm')}
@@ -461,7 +496,7 @@ function land(q){
     g.pops.push({x:Math.max(30,Math.min(W-30,p.x)),y:q.y-44,t:.8,text:'+'+gain,size:Math.min(30,15+g.combo)});
     for(let i=0;i<Math.min(24,jumped*5);i++)bit(p.x,q.y,['#ffc53d','#ff6b57','#4fd1b0','#fff4dc'][i%4]);
     if(g.combo>=10&&!CALM.matches)g.shake=.18;if(g.combo>=6&&g.combo>=(g.nextCheer||6)){say('combo');g.nextCheer=g.combo+8}}
-  p.vy=-(720+230*speed*speed);
+  g.bigJump=Math.max(g.bigJump,jumped);p.vy=-(720+230*speed*speed);if(g.juice>0&&q.type!=='spring'){p.vy*=1.18;g.juice--}
   p.sq=.16;for(const k of[-1,1])for(let i=0;i<3;i++)g.bits.push({x:p.x+k*(6+i*4),y:q.y-2,vx:k*(40+Math.random()*60),vy:-20-Math.random()*40,life:.28,c:'rgba(255,244,220,.75)'});
   if((jumped>=3||q.type==='spring')&&!CALM.matches)g.shake=Math.max(g.shake,.09);
   g.air=false;g.walled=false;g.slip=q.type==='ice';
@@ -474,7 +509,7 @@ const REVIVE=50;
 /* one paid "second chance" per run, in solo endless mode only */
 function offer(){
   state='over';pb.hidden=true;drag=null;g.offered=true;
-  show(`<h2>Second chance?</h2>${lossLines(save.bestFloor||0)}<p>Keep going from floor ${g.floor} for ${REVIVE} coins.</p><p>You have ${save.coins+g.coins}.</p>`,
+  show(`<h2>Second chance?</h2>${lossLines(save.bestFloor||0)}${questLines()}<p>Keep going from floor ${g.floor} for ${REVIVE} coins.</p><p>You have ${save.coins+g.coins}.</p>`,
     [['Continue','go',revive],['Play again','alt',()=>{end(false);start('inf',0)}],['No thanks','',()=>end(false)]]);
 }
 /* a safe floor at f, with a ledge on every floor above it: old ones are dropped once off screen, so put them back */
@@ -519,7 +554,7 @@ function end(win){
   const floor=g.floor,starRow=win?`<p style="font-size:40px;color:var(--gold)">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</p><p>★ finish · ★ no hits · ★ half the coins</p>`:'';
   const L=g.level,m=g.mode;
   const phrase=say(win?'win':'fall');
-  show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${win?'Level '+L+' cleared!':newBest?'New best!':'You fell!'}</h2>${starRow}${lost}
+  show(`<p dir="rtl" style="font-size:26px;color:var(--gold)">${phrase}</p><h2>${win?'Level '+L+' cleared!':newBest?'New best!':'You fell!'}</h2>${starRow}${lost}${questLines()}
   <p>Floor ${g.floor}${m==='level'?' of '+g.goal:''} · Score ${g.score} · +${g.coins+(win?10:0)} coins</p>`,
   [[win&&L<LEVELS?'Next level':'Play again','go',()=>start(m,win&&L<LEVELS?L+1:L)],['Share my score','',e=>share(floor,e.target)],...(win?[['Shop','alt',()=>dress()]]:[]),['Menu','',menu]]);
 }
@@ -1491,6 +1526,8 @@ function draw(){
     if(it.type==='magnet'){x.strokeStyle='#ff3b4e';x.lineWidth=6;x.lineCap='butt';x.beginPath();x.moveTo(a-7,b+9);x.lineTo(a-7,b);x.arc(a,b,7,Math.PI,0);x.lineTo(a+7,b+9);x.stroke();rr(x,a-10,b+6,6,4,1,'#fff');rr(x,a+4,b+6,6,4,1,'#fff');continue}
     if(it.type==='charm'){dot(x,a,b,11,'#1746a8');dot(x,a,b,7.5,'#fff');dot(x,a,b,5,'#4fc3f7');dot(x,a,b,2.3,'#0b1030');continue}
     if(it.type==='coin')coin(it.free?it.x:a,it.free?it.y:b);
+    if(it.type==='box'){rr(x,a-13,b-13,26,24,5,'#140f2e');rr(x,a-11,b-11,22,20,4,'#ff4f86');rr(x,a-13,b-14,26,7,3,'#ffc53d');x.fillStyle='#fff';x.font="17px 'Lilita One',sans-serif";x.textAlign='center';x.fillText('?',a,b+7)}
+    if(it.type==='juice'){rr(x,a-10,b-13,20,26,5,'#140f2e');rr(x,a-8,b-11,16,22,4,'#e8eef4');rr(x,a-8,b-5,16,16,3,'#8ccf3f');line(x,[[a+2,b-8],[a+9,b-20]],'#ff4d5e',3)}
     if(it.type==='shield'){dot(x,a,b,11,'rgba(120,220,255,.45)');dot(x,a,b,6,'#aee9ff')}
     if(it.type==='spring')line(x,[[a-9,it.p.y],[a+9,it.p.y-5],[a-9,it.p.y-10],[a+9,it.p.y-15]],'#ff6b57',3.5);
     if(it.type==='rocket'){rr(x,a-6,b-13,12,22,6,'#f4f4f4');dot(x,a,b-4,3,'#58b7ff');rr(x,a-10,b+3,20,6,2,'#ff6b57')}
@@ -1547,11 +1584,12 @@ function draw(){
     veil(px,py,'4,3,14',55,150,Math.max(0,k));
     for(const f of g.falls)if(f.warn>0&&(f.warn*8|0)%2){dot(x,f.x,54,11,'#ff3355');rr(x,f.x-1.5,47,3,8,1,'#fff')}}
   film(g.realm?g.realm.kind:'tower');
+  questCard();
   x.textAlign='left';x.fillStyle='#fff4dc';x.font="24px 'Lilita One',sans-serif";
   ink('Floor '+g.floor+(g.mode==='level'?' / '+g.goal:''),12,28);
   x.font="15px 'Lilita One',sans-serif";ink('Score '+g.score+'   Coins '+g.coins,12,48);
   x.fillStyle='#ffc53d';let row=68;
-  for(const t of[g.realm&&!g.practice&&REALMS[g.realm.kind]+': '+Math.max(0,g.realm.to-g.floor)+' floors left',g.balloon>0&&'Balloon: tap it to let go',g.multT>0&&'x'+g.mult+' points and coins: '+Math.ceil(g.multT)+'s',g.chute&&(g.open?'Parachute open: steer to a ledge':'Parachute ready'),g.charm&&'Blue eye: one rescue',g.magnet>0&&'Magnet '+Math.ceil(g.magnet)+'s',g.started&&g.superCd<=0&&'Super jump ready: 3 taps'])if(t){ink(t,12,row);row+=19}
+  for(const t of[g.realm&&!g.practice&&REALMS[g.realm.kind]+': '+Math.max(0,g.realm.to-g.floor)+' floors left',g.balloon>0&&'Balloon: tap it to let go',g.multT>0&&'x'+g.mult+' points and coins: '+Math.ceil(g.multT)+'s',g.chute&&(g.open?'Parachute open: steer to a ledge':'Parachute ready'),g.charm&&'Blue eye: one rescue',g.juice>0&&say2('Cane juice: ','عصير قصب: ')+g.juice,g.magnet>0&&'Magnet '+Math.ceil(g.magnet)+'s',g.started&&g.superCd<=0&&'Super jump ready: 3 taps'])if(t){ink(t,12,row);row+=19}
   if(g.combo>=4){const c=g.combo,[word,col]=c>=30?['أسطورة!','#ff4d8d']:c>=20?['يا سلااام!','#ff6b57']:c>=14?['عاش يا وحش!','#ffa53d']:c>=8?['جامد!','#ffc53d']:['حلو!','#fff4dc'];
     const k=1+(CALM.matches?0:Math.max(0,g.comboPop||0)*1.4);
     x.save();x.translate(W/2,104);x.scale(k,k);x.textAlign='center';x.lineWidth=5;x.strokeStyle='#140f2e';
