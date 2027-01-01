@@ -1697,16 +1697,26 @@ function lobby(){
   b.onclick=()=>join(i.value);
   const back=document.createElement('button');back.textContent='Back';back.onclick=menu;box.append(i,b,back);
 }
+/* the phone's own share sheet where there is one, otherwise copy */
+function invite(code,btn){
+  const text=isAr()?'تعالى نلعب Natta لايف! دوس على اللينك وادخل على طول':'Play Natta live with me! Tap the link to join',url=`${LINK}#live-${code}`;
+  const fallback=()=>copy(`${text}\n${url}`,btn);
+  if(!navigator.share)return fallback();
+  navigator.share({text,url}).catch(e=>{if(e&&e.name!=='AbortError')fallback()});
+}
+function revivePeer(me){if(L===me&&!me.c&&me.peer.disconnected&&!me.peer.destroyed&&!document.hidden)try{me.peer.reconnect()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(L&&L.host)revivePeer(L)});
 const fresh=(host,code,peer)=>L={host,code,peer,c:null,f:null,playing:false};
 function host(){
   if(!window.Peer)return fail('The connection library did not load.');
   leave();const code=String(1000+Math.random()*9000|0),me=fresh(true,code,new Peer(PRE+code,opts()));
   show(`<h2>Opening room…</h2>`,[['Cancel','',lobby]]);
-  me.peer.on('open',()=>{if(L!==me)return;
+  me.peer.on('open',()=>{if(L!==me||me.c)return;me.opened=true;
     show(`<p>Your room code</p><h1 style="letter-spacing:6px">${code}</h1><p>Waiting for your friend…</p>`,
-      [['Play','live',null],['Send invite','alt',e=>copy((isAr()?`تعالى نلعب Natta لايف! كود الأوضة: ${code}`:`Play Natta live with me! Room code: ${code}`)+`\n${LINK}#live-${code}`,e.target)],['Cancel','',lobby]]);ui.querySelector('.live').disabled=true});
+      [['Play','live',null],['Send invite','alt',e=>invite(code,e.target)],['Cancel','',lobby]]);ui.querySelector('.live').disabled=true});
   me.peer.on('connection',c=>{if(L!==me||me.c)return c.close();wire(me,c)});
-  me.peer.on('error',e=>{if(L!==me)return;if(e.type==='unavailable-id')return host();if(!me.c)fail('Could not open the room. Check your internet.')});
+  me.peer.on('disconnected',()=>setTimeout(()=>revivePeer(me),1000));
+  me.peer.on('error',e=>{if(L!==me)return;if(e.type==='unavailable-id')return me.opened?void setTimeout(()=>revivePeer(me),2000):host();if(me.opened&&['network','server-error','socket-error','socket-closed'].includes(e.type))return;if(!me.c)fail('Could not open the room. Check your internet.')});
 }
 function join(code){
   if(!window.Peer)return fail('The connection library did not load.');
@@ -1842,7 +1852,7 @@ const draw0=draw;draw=()=>{
 const pause0=pb.onclick;pb.onclick=()=>{if(!isLive())pause0()};
 playOnline=()=>{state='menu';show('<h2>Multiplayer</h2>',[['Tied together (live)','go',lobby],['Room code: play any time','alt',rooms],['Back','',menu]])};
 const menu0=menu;menu=()=>{leave();menu0()};
-const fromHash=()=>{const m=/^#live-(\d{4})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname);begin(()=>join(m[1]));return true};
+const fromHash=()=>{const m=/^#live-(\d{4})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname);join(m[1]);return true};
 addEventListener('hashchange',()=>{if(state!=='play')fromHash()});
 if(state==='menu'){if(!fromHash()&&!location.hash)menu()}
 })();
